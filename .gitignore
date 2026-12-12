@@ -12,3 +12,6 @@ screenshots/.qa-*
 # Private feedback crops
 screenshots/owner-feedback.png
 screenshots/gemini-neck.png
+
+# Local backup copies
+*.bak
