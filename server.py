@@ -77,6 +77,8 @@ def get_state(path=EVENTS_PATH):
             # A subagent can stop more than once (re-prompted to report);
             # show only the newest row per run and status.
             key = (event["run_id"], event["status"])
+            if event["status"] == "activity":
+                continue
             if len(recent) < 12 and event["agent"] != "lead" and key not in seen:
                 seen.add(key)
                 recent.append(event)
@@ -86,9 +88,14 @@ def get_state(path=EVENTS_PATH):
     now = local_now()
     starts = {}
     latest = {}
+    activity = {}
     for event, timestamp in reversed(events):
         run_id = event["run_id"]
+        if event["status"] == "activity":
+            activity[run_id] = event.get("activity"), timestamp
+            continue
         if event["status"] == "start":
+            activity.pop(run_id, None)
             starts[run_id] = event["ts"], timestamp
         latest.pop(run_id, None)
         latest[run_id] = event, timestamp
@@ -106,6 +113,13 @@ def get_state(path=EVENTS_PATH):
             stop_time = now if working else timestamp
             duration = max(0, int((stop_time - start_time).total_seconds()))
         run = {key: event[key] for key in ("run_id", "agent", "name", "model", "role", "task")}
+        for key in ("project", "parent"):
+            if event.get(key):
+                run[key] = event[key]
+        if working and run_id in activity:
+            kind, when = activity[run_id]
+            if kind and (now - when).total_seconds() < 15:
+                run["activity"] = kind
         scene_or_table = lead if event["agent"] == "lead" else runs
         scene_or_table.append(dict(run, status=status, started_at=started_at,
                                    ended_at=None if working else event["ts"], duration_s=duration))

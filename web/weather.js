@@ -9,6 +9,7 @@
   const query = new URLSearchParams(location.search);
   const cloud = '<path d="M5 12a3.5 3.5 0 0 1-.3-7 5.5 5.5 0 0 1 10.5 1A3 3 0 1 1 15 12Z"/>';
   const icons = {
+    bulutlu:cloud,
     acik:'<path d="M6 10a4 4 0 1 1 7-3M8 1v1M2 7H1m2-5 1 1m10-1-1 1"/><path d="M6 17a3 3 0 0 1 0-6 4.5 4.5 0 0 1 8.6 0A3 3 0 1 1 15 17Z" fill="#e3f2f3"/>',
     yagmur:cloud+'<path stroke="#437ca0" d="m6 15-1 2m6-2-2 4m7-4-1 2"/>',
     kar:'<path stroke="#407999" d="M10 1v18M2 6l16 8M2 14l16-8M7 3l3 2 3-2M7 17l3-2 3 2M3 3l1 4-3 1m18 4-3 1 1 4M1 12l3 1-1 4M17 3l-1 4 3 1"/>',
@@ -36,6 +37,7 @@
   if (preview || !labels.has(report?.kind) || report.kind === "gercek") report = null;
 
   function condition(code) {
+    if (code === 2 || code === 3) return "bulutlu";
     if (code === 45 || code === 48) return "sis";
     if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "yagmur";
     if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "kar";

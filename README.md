@@ -1,5 +1,12 @@
 # Pixel Ofis
 
+![Pixel Ofis ile Boğaz’da yağmurlu gece](screenshots/bogaz-gece.png)
+
+İstanbul manzarasında gündüz, gece ve otomatik saat seçenekleri bulunur. Açık, bulutlu, yağmurlu, karlı, sisli veya fırtınalı havayı seçebilir, gerçek hava için şehir arayabilirsin. Hava geçişleri ve kar birikimi birkaç saniye sürer.
+
+**Ortam sesi** düğmesi deniz, rüzgâr, yağmur ve vapur seslerini açar. Ses düzeyini pikaptan bağımsız ayarlayabilirsin. Pikapta çalma listeleri, tüm parçalar ve plak çıtırtısı bulunur.
+
+
 Pixel Ofis, yerel `data/events.jsonl` günlüğünü okuyup ajanların görevlerini canlı bir piksel ofiste gösterir. Görüntüleyici çevrimdışı çalışır ve AI token harcamaz. Sarmalayıcıyla başlattığınız ajanlar kendi CLI'larının kullanım koşullarına tabidir.
 
 Claude Code alt ajanları (hook'larla), Codex CLI ve Antigravity CLI (`ofis_run.py` sarmalayıcısıyla) ofiste karakter olarak görünür.

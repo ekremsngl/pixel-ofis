@@ -11,7 +11,9 @@
   <script defer src="ambient.js"></script>
   <script defer src="environment.js"></script>
   <script defer src="weather.js"></script>
+  <script defer src="music.js"></script>
   <script defer src="office.js"></script>
+  <script defer src="bosphorus.js"></script>
 </head>
 <body>
   <header class="mast"><div class="bar wrap">
@@ -38,6 +40,7 @@
           <svg viewBox="0 0 20 20" id="weather-icon" aria-hidden="true"></svg>
           <select id="weather" aria-label="Hava">
             <option value="acik">Açık</option>
+            <option value="bulutlu">Bulutlu</option>
             <option value="yagmur">Yağmurlu</option>
             <option value="kar">Karlı</option>
             <option value="sis">Sisli</option>
@@ -46,7 +49,9 @@
           </select>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
         </label>
+        <div class="soundbar"><button id="sound-on" type="button" aria-pressed="false" title="Ortam seslerini aç veya kapat">Ortam sesi</button><input type="range" id="ambience" aria-label="Ortam sesi seviyesi" value="32" min="0" max="100"></div>
         <button id="toggle-talk" type="button" aria-label="Görev balonlarını göster" aria-pressed="true" title="Görev balonlarını göster veya gizle"><svg viewBox="0 0 20 20"><path d="M3 4.5h14v9H9l-4 3v-3H3z"/><path d="M6.5 8.8h.2m3.1 0h.2m3.1 0h.2"/></svg></button><button id="expand" type="button" aria-label="Tam ekran" title="Tam ekran"><svg viewBox="0 0 20 20"><path d="M3.5 8V3.5H8m4 0h4.5V8m0 4v4.5H12m-4 0H3.5V12"/></svg></button>
+        <button id="music-toggle" type="button" aria-label="Pikap" title="Pikap" aria-controls="music-panel" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="1.5"/><path d="M5 10a5 5 0 0 1 5-5m5 5a5 5 0 0 1-5 5"/></svg></button>
         <form id="city-search" hidden>
           <input id="weather-city" aria-label="Şehir" list="cities" placeholder="Şehir ara" maxlength="100" autocomplete="off" spellcheck="false" required>
           <datalist id="cities"></datalist>
@@ -58,6 +63,22 @@
       <div class="map" id="map"><svg id="office" viewBox="0 0 794 520" role="img" aria-label="Camlı lider odası, çalışma masaları, kütüphane ve kahve köşesi bulunan ofis"></svg><div id="labels"></div></div>
       <div class="legend" aria-label="Durum renkleri"><span class="working">Çalışıyor</span><span class="done">Bitti</span><span class="error">Hata</span><span class="stopped">Durdu</span></div>
       </div>
+      <section id="music-panel" class="music-panel" aria-labelledby="music-heading" hidden>
+        <header class="music-header"><h2 id="music-heading">Pikap</h2><button id="music-close" type="button" aria-label="Pikabı kapat">×</button></header>
+        <div class="music-current">
+          <div class="music-disc" aria-hidden="true"></div>
+          <div><strong id="music-title"></strong><div id="music-status" role="status"></div></div>
+        </div>
+        <div class="music-controls">
+          <button id="music-shuffle" type="button" aria-label="Karıştır" title="Karıştır" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3l8 8h3m-3-3 3 3-3 3M1 12h3l2-2m4-4 2-2h3m-3-3 3 3-3 3"/></svg></button>
+          <button id="music-prev" type="button" aria-label="Önceki parça" title="Önceki parça"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v10m8-9-6 4 6 4z"/></svg></button>
+          <button id="music-play" type="button" aria-label="Çal" title="Çal"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="music-icon-play" d="M5 3v10l8-5z"/><path class="music-icon-pause" d="M6 3v10m5-10v10" stroke-width="3"/></svg></button>
+          <button id="music-next" type="button" aria-label="Sonraki parça" title="Sonraki parça"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3v10M4 4l6 4-6 4z"/></svg></button>
+          <button id="music-repeat" type="button" aria-label="Listeyi tekrarla" title="Listeyi tekrarla" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V4h12m-3-3 3 3-3 3m3 3v2H2m3-3-3 3 3 3"/></svg></button>
+        </div>
+        <div class="music-volume"><label for="music-volume">Ses</label><input id="music-volume" type="range" min="0" max="100" value="38"><output id="music-level" for="music-volume">38%</output></div>
+        <div id="music-tracks" class="music-tracks" role="group" aria-label="Parça listesi"></div>
+      </section>
       <div id="wardrobe" hidden>
         <div id="items" aria-label="Yılbaşı kıyafetleri"></div>
         <p>Kıyafeti karaktere sürükle. Çıkarmak için geri sürükle. Hepsini çıkarmak için karaktere çift tıkla.</p>

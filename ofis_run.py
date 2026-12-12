@@ -1,4 +1,7 @@
 import argparse
+import json
+import re
+import time
 import shutil
 import signal
 import subprocess
@@ -37,7 +40,40 @@ def write_capture(capture, output, agent):
     shutil.copyfileobj(capture, output)
 
 
+class Activity:
+    """Best effort only. Do not store command lines, paths, or tool arguments."""
+    def __init__(self, fields):
+        self.fields = fields
+        self.tail = b""
+        self.last = -100
+        self.kind = None
+
+    def feed(self, chunk):
+        lines = (self.tail + chunk).split(b"\n")
+        self.tail = lines.pop()
+        if len(self.tail) > 65536:
+            self.tail = b""
+        for line in lines:
+            if not line.startswith(b"{") or len(line) > 65536:
+                continue
+            with suppress(ValueError, TypeError, AttributeError, OSError, RecursionError):
+                event = json.loads(line)
+                item = event.get("item", {})
+                name = item.get("type")
+                if event.get("type") not in ("item.started", "item.completed"):
+                    continue
+                kind = {"file_change":"edit", "web_search":"search",
+                        "mcp_tool_call":"tool", "command_execution":"command"}.get(name)
+                if kind == "command" and re.search(r"\b(pytest|vitest|jest|unittest|test)\b", item.get("command",""), re.I):
+                    kind = "test"
+                now = time.monotonic()
+                if kind and now-self.last >= (8 if kind == self.kind else 1):
+                    log_event(**self.fields, status="activity", activity=kind)
+                    self.last, self.kind = now, kind
+
+
 def run_command(command, fields):
+    activity = Activity(fields) if fields["agent"] == "codex" and "--json" in command else None
     capture = None
     with suppress(OSError):
         capture = TemporaryFile(dir=OUTPUTS_DIR.parent)
@@ -48,6 +84,8 @@ def run_command(command, fields):
             while chunk := child.stdout.read1(65536):
                 sys.stdout.buffer.write(chunk)
                 sys.stdout.buffer.flush()
+                if activity:
+                    activity.feed(chunk)
                 if capture_ok:
                     try:
                         capture.write(chunk)

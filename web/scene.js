@@ -135,12 +135,33 @@ const Art = (() => {
       </g>
       ${snow(w,h)+rain(w,left,false)+rain(w,left,true)}
       <g class="rain">${drops}</g>
-      <g class="flash">${rect(0,0,w,h,"#edf7ffb0")}
+      <g class="flash office-solid">${rect(0,0,w,h,"#edf7ffb0")}
         ${left?"":path("M66 0h4l-9 16h6L52 34l8-15h-6Z","#fffde1")}
       </g></g>`;
   }
+  // The same geometry drives the wall openings and their frames.
+  const windows=[
+    ["left",1,156,76,134,42],
+    ["right",40,1,77,117,43]
+  ];
+  function glazedWall([side,x,y,z,w,h]){
+    return wallArt(side,x,y,z,windowArt(w,h,side==="left"));
+  }
+  function windowOpenings(){
+    const holes=windows.map(([side,x,y,z,w,h])=>{
+      const [u,v]=project(x,y,z);
+      return `M${u} ${v}l${w} ${w*(side==="left"?-.5:.5)}v${h}l${-w} ${w*(side==="left"?.5:-.5)}Z`;
+    }).join(" ");
+    return `<defs><clipPath id="office-wall-cut" clipPathUnits="userSpaceOnUse">
+      <path clip-rule="evenodd" d="M-500 -180H500V550H-500Z ${holes}"/>
+    </clipPath><style>
+      .city-view .office-solid { clip-path:url(#office-wall-cut) }
+      .city-view .window-scenery { display:none }
+    </style></defs>`;
+  }
   function windowArt(w,h,left=false) {
-    let s=rect(-3,-3,w+6,h+7,"#628780",2)+rect(0,0,w,h,"#a5d6d7")+rect(2,h*.52,w-4,h*.45,"#d4dfca");
+    let s=path(`M-3 -3H${w+3}V${h+4}H-3Z M0 0V${h}H${w}V0Z`,"#628780");
+    s+='<g class="window-scenery">'+rect(0,0,w,h,"#a5d6d7")+rect(2,h*.52,w-4,h*.45,"#d4dfca");
     s+='<g class="clear-sky">'+ellipse(w*.73,14,8,8,"#fff0b5");
     for(const [x,y] of [[9,15],[w*.4,8],[w*.78,24]])s+=path(`M${x} ${y}q1-4 5-3q2-7 8-3q4 0 5 4q6-1 7 3z`,"#edf3df");
     s+="</g>";
@@ -151,7 +172,7 @@ const Art = (() => {
     }
     for(let i=0;i<3;i++)s+=path(`M${10+i*34} ${h}l6-10 4 5 4-3 5 8z`,"#769f91");
     s+=path(`M7 4h12L4 26V11zM${w*.6} 3h5l-17 24h-5z`,"#f2fff44d");
-    s+='<g class="snow">'+rect(0,0,w,h,"#729fca50")+"</g>"+skyline(w,h,left)+weatherGlass(w,h,left);
+    s+='<g class="snow">'+rect(0,0,w,h,"#729fca50")+"</g>"+skyline(w,h,left)+weatherGlass(w,h,left)+"</g>";
     for(const x of [0,w/3,2*w/3,w-3])s+=rect(x,0,3,h,"#edf0d8");
     return s+rect(0,0,w,3,"#f8f0d5")+rect(0,12,w,2,"#dedfcb")+rect(-4,h,w+8,4,"#f6dfb8")+rect(-4,h+4,w+8,2,"#b19780");
   }
@@ -228,11 +249,12 @@ const Art = (() => {
     for(const y of [39,76,113]){
       s+=face([[2,y,1],[2,y+30,1],[87,y+71,1],[87,y+41,1]],"#fff4c442");
     }
+    s+=windowOpenings()+'<g class="office-solid">';
     s+=box(-5,-5,5,D+8,0,90,["#dce4ce","#a7bfb3","#cee0cb"],ink,1.5);
     s+=box(-5,-5,W+8,5,0,90,["#e2e7d2","#bfd5c3","#8fae9e"],ink,1.5);
     s+=box(-5,-5,6,D+8,89,4,["#f5efdb","#bcceb9","#abc2af"],ink,1.1)+box(-5,-5,W+8,6,89,4,["#f5efdb","#d5dfc7","#b1c4b3"],ink,1.1);
     s+=box(0,0,2,D,1,6,trim,"#9caa95",.7)+box(0,0,W,2,1,6,trim,"#9caa95",.7);
-    s+='<defs><linearGradient id="twilight" x2="0" y2="1"><stop stop-color="#171d45"/><stop offset=".62" stop-color="#404984"/><stop offset="1" stop-color="#af7494"/></linearGradient></defs>';
+    s+='</g><defs><linearGradient id="twilight" x2="0" y2="1"><stop stop-color="#171d45"/><stop offset=".62" stop-color="#404984"/><stop offset="1" stop-color="#af7494"/></linearGradient></defs>';
     s+=`<defs>
       <linearGradient id="cloud-cover" x2="0" y2="1">
         <stop stop-color="var(--cloud)" /><stop offset="1" stop-color="var(--rain-tint)" stop-opacity=".42"/>
@@ -242,13 +264,13 @@ const Art = (() => {
         <stop offset="1" stop-color="var(--fog)" stop-opacity=".55"/>
       </linearGradient>
     </defs>`;
-    s+=wallArt("left",1,156,76,windowArt(134,42,true))+wallArt("left",1,305,70,board());
+    s+=glazedWall(windows[0])+wallArt("left",1,305,70,board());
     s+=wallArt("left",1,207,64,rect(0,0,32,24,"#ad836b",1)+rect(2,2,28,20,"#d5a87e")+rect(5,5,9,11,"#f6e7c5")+rect(15,8,10,9,"#b9d1b6")+rect(8,4,2,2,"#967383")+rect(20,7,2,2,"#967383"));
-    s+=wallArt("right",40,1,77,windowArt(117,43))+poster(181,1,72)+poster(209,1,65);
+    s+=glazedWall(windows[1])+poster(181,1,72)+poster(209,1,65);
     s+=box(3,89,10,29,31,2,lightWood)+at(8,108,33,plant(.53))+at(13,109,31,vine());
     s+=wallArt("right",251,1,67,ellipse(0,0,11,11,"#806c62",ink)+ellipse(0,0,8.8,8.8,"#fff2d7")+path("M0-6v6l4 2","none",ink,1.7)+ellipse(0,0,1.1,1.1,ink));
     const interior=[[0,0,89],[W,0,89],[W,0,0],[W,D,0],[0,D,0],[0,D,89]];
-    s+='<g class="room-light">'+face(interior,"#273059")+'</g><g class="flash">'+face(interior,"#eff6ff24")+'</g>';
+    s+='<g class="room-light office-solid">'+face(interior,"#273059")+'</g><g class="flash office-solid">'+face(interior,"#eff6ff24")+'</g>';
     return s+holiday(wallArt("left",1,332,88,garland(330,5))+wallArt("right",2,1,88,garland(411,6))+
       wallArt("right",19,1,54,wreath()));
   }
@@ -389,6 +411,30 @@ const Art = (() => {
       ellipse(0,0,8,3,"#716879",ink)+rect(-1,-41,2,40,"#65636b")+path("M-9-40l4-10h10l5 10q-10 5-19 0z","#f5ce89",ink,1.1)+ellipse(0,-40,8,2,"#ffe6aa")+
       afterDark(ellipse(0,-40,8,2,"#fffacb"));
   }
+  function recordPlayer(){
+    const x=15,y=4,w=36,d=27,size=.88;
+    const cabinet=plane(2,2,w,d,0,"#826b7930")+box(3,3,w-6,d-6,0,4,wood)
+      +box(0,0,w,d,4,22,wood)+box(-1,-1,w+2,d+2,25,3,lightWood)
+      +wallArt("right",2,d+.1,23,rect(0,0,32,8,"#a77360")+rect(1,1,30,6,"#cb9678")
+        +rect(2,1,28,1,"#edbc8d")+rect(13,3,6,2,"#70575d")+rect(13,3,6,1,"#f1cd94")
+        +rect(0,10,32,7,"#976858")+rect(1,11,30,5,"#b98167")+rect(10,13,12,1,"#e0ad83"));
+    const grooveFrames=["M-8-2h3m8 5h3", "M-6 3h3m8-5h3", "M-9 1h2m9-5h3"].map((marks,i)=>
+      `<g class="record-groove record-groove-${i}">${path(marks,"none","#a7afb8",1)}</g>`).join("");
+    const disc=at(13,13,33.3,ellipse(0,0,11.5,5.9,"#2d3042","#242335")
+      +ellipse(0,0,9,4.2,"none","#505568")+ellipse(0,0,3.6,2,"#d99a7a")
+      +rect(-.7,-.7,1.4,1.1,"#fff1c3")+grooveFrames);
+    const arm=at(28,6,33.3,ellipse(0,0,2.7,1.6,"#504b60",ink)
+      +'<g class="record-arm-rest">'+path("M0-1l4 8-2 4","none","#ede6ce",1.5)+rect(1,9,3,2,"#c3ab8f")+'</g>'
+      +'<g class="record-arm-play">'+path("M0-1l-2 5-7 4","none","#ede6ce",1.5)+rect(-11,7,3,2,"#c3ab8f")+'</g>');
+    const note=path("M0 6V0h5v2H2v5H0v1h-3V6z","#f6d79b",ink,.8);
+    const notes='<g class="record-notes" pointer-events="none">'+move(0,-24,'<g class="record-note">'+note+'</g>')
+      +move(14,-20,'<g class="record-note record-note-alt">'+note+'</g>')+'</g>';
+    const deck=box(2,2,32,23,28,5,["#95ae9c","#627d78","#4e6468"],ink,1.1)
+      +line([[2,24,33],[2,2,33],[33,2,33]].map(p=>project(...p)),"#d3d9bb")+disc+arm
+      +at(30,22,33.2,rect(-1,-1,3,2,"#56615f")+'<rect class="record-light" width="2" height="1" fill="#c5c69a"/>');
+    return {x,y,depth:x+y+(w+d)*size,body:`<g id="record-player" transform="scale(${size})" aria-hidden="true"><title>Pikap</title>`
+      +cabinet+deck+holiday(at(28,d+.6,22,bow(0,0,.64)))+notes+'</g>'};
+  }
   function christmasTree(){
     let s=ellipse(1,1,24,7,"#79607842")+box(-6,-6,12,12,0,12,wood);
     for(const [y,size] of [[-14,1],[-29,.79],[-42,.6]]){
@@ -423,5 +469,5 @@ const Art = (() => {
     add(334,132,'<g transform="scale(.86)">'+christmasTree()+'</g>');
     return items;
   }
-  return {origin,project,architecture,objects,at,ellipse,move,chair,seats,sharedDesk,desk,laptop,bookshelf,board,floor};
+  return {origin,project,architecture,objects,recordPlayer,at,ellipse,move,chair,seats,sharedDesk,desk,laptop,bookshelf,board,floor};
 })();

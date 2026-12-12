@@ -1,7 +1,13 @@
 "use strict";
 
 const Ambient = (() => {
-  const {bounds, obstacles, coffeeStop, cushion, cushionEntry} = Art.floor;
+  const {coffeeStop, cushion, cushionEntry} = Art.floor;
+  const bounds=[14,38,408,329];
+  const obstacles=[...Art.floor.obstacles,
+    [17,59,111,102],[144,22,232,64],[262,0,404,39],[235,32,265,63],
+    [316,110,354,148],[13,182,65,222],[50,258,103,305],
+    [103,179,113,240],[103,277,113,329],[14,296,32,329],[14,156,32,180]
+  ];
   const fast = new URLSearchParams(location.search).get("fast") === "1";
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const jitter = (min, max, minimum = 0) => minimum + (min + Math.random()*(max-min) - minimum)/(fast ? 10 : 1);
@@ -120,6 +126,146 @@ const Ambient = (() => {
     person.next=time+coffeeWait();
   }
 
+  // A chair is a temporary endpoint. Walk out of its footprint before routing.
+  const seatsOut = [[229,249],[281,249],[337,249],[309,154]];
+  function exitPoint(person){
+    const index=Art.seats.interns.indexOf(person.c.seat);
+    return index<0 ? person.home : seatsOut[index];
+  }
+  function travel(p,target,phase){
+    const exit=exitPoint(p);
+    const leaving=!walkable(p.position);
+    if(leaving && distance(p.position,p.home)>22)return false;
+    const path=route(leaving?exit:p.position,target);
+    if(!path)return false;
+    if(leaving)path.unshift(exit);
+    startWalk(p,path,phase);
+    return true;
+  }
+  function back(p){
+    if(travel(p,exitPoint(p),"returning")){
+      if(p.c.seat)p.path.push(p.home);
+    }else park(p);
+  }
+  const table=[[181,233],[277,154],[305,255],[368,191],[238,161],[372,248]];
+  const desk=[66,250];
+  const queue=new Set();
+  let meeting=null, courier=null;
+  const socialPhase = p=>["gather","discuss","returning"].includes(p.phase);
+  const active=p=>p.c.status==="working" && p.c.role!=="lead";
+  const delay=ms=>fast?ms/4:ms;
+  function scheduleGroup(people){
+    if(meeting){
+      const members=meeting.members.filter(p=>tracks.get(p.c.key)===p && active(p) && socialPhase(p));
+      if(members.length<2 || time>=meeting.end){
+        for(const p of members)back(p);
+        meeting=null;
+      }else{
+        meeting.members=members;
+        if(!meeting.started && members.every(p=>p.phase==="discuss")){
+          meeting.started=time;
+          meeting.end=time+delay(5300);
+          members.forEach(p=>p.met=true);
+        }
+      }
+    }
+    if(meeting || people.some(p=>p.phase==="returning"))return;
+    const groups=new Map();
+    for(const p of people){
+      if(!active(p)||!p.c.project||p.phase!=="idle"||time<p.ready)continue;
+      if(!groups.has(p.c.project))groups.set(p.c.project,[]);
+      groups.get(p.c.project).push(p);
+    }
+    for(const group of groups.values()){
+      if(group.length<2 || group.every(p=>p.met))continue;
+      const members=[];
+      group.sort((a,b)=>Number(!!a.met)-Number(!!b.met));
+      for(const p of group.slice(0,table.length)){
+        if(travel(p,table[members.length],"gather"))members.push(p);
+        else p.ready=time+5000;
+      }
+      if(members.length<2){members.forEach(park);continue;}
+      meeting={members,end:time+20000};
+      break;
+    }
+  }
+  function leaderFor(p,people){
+    const lead=people.find(q=>q.c.agent==="lead");
+    if(!lead)return null;
+    if(p.c.parent && lead.c.run_id && lead.c.run_id!==p.c.parent)return null;
+    if(lead.c.project && p.c.project && lead.c.project!==p.c.project)return null;
+    return lead;
+  }
+  function social(delta){
+    const people=[...tracks.values()];
+    if(courier && !people.includes(courier))courier=null;
+    scheduleGroup(people);
+    for(const p of people){
+      if(p.c.status==="done" && p.c.role!=="lead" && !p.finished && time>=p.ready){
+        p.finished=true;
+        queue.add(p);
+      }
+    }
+    for(const p of queue){
+      if(!people.includes(p)||p.c.status!=="done"){queue.delete(p);continue;}
+      const lead=leaderFor(p,people);
+      if((p.c.parent || lead?.c.run_id || p.c.agent==="claude") && lead && !p.delivered){
+        if(courier || people.some(q=>q!==p && q.phase==="waiting"))continue;
+        if(travel(p,desk,"deliver")){
+          courier=p;
+          continue;
+        }
+      }
+      if(people.some(coffeeLane) || time<coffeeGap)continue;
+      if(!travel(p,coffeeStop,"toCoffee"))park(p);
+      queue.delete(p);
+    }
+    for(const p of people){
+      if(p.phase==="gather" && advance(p,delta,83)){
+        p.phase="discuss";
+        p.facesRight=Art.project(...p.position)[0]<75;
+      }else if(p.phase==="discuss"){
+        const turn=meeting?.started ? Math.floor((time-meeting.started)/delay(1050))%meeting.members.length : -1;
+        p.speaking=meeting?.members[turn]===p;
+      }else if(p.phase==="returning" && advance(p,delta,83)){
+        park(p);
+      }else if(p.phase==="deliver" && advance(p,delta,90)){
+        p.phase="handoff";
+        p.facesRight=false;
+        p.since=time;
+        p.until=time+delay(1250);
+        const lead=leaderFor(p,people);
+        if(lead)lead.receiving=p.until+delay(1200);
+      }else if(p.phase==="handoff" && time>=p.until){
+        p.delivered=true;
+        p.phase="waiting";
+        courier=null;
+        queue.delete(p);
+        queue.add(p);
+      }
+      if(["toCoffee","pour","toIdle","sip"].includes(p.phase) || (!p.c.status && p.c.agent!=="lead" && !queue.size))coffee(p,delta);
+      p.pose=personPose(p);
+      if(p.receiving>time)p.pose="review";
+      if(p.phase==="idle" && !p.c.seat && active(p)){
+        if(p.c.activity==="search")p.pose="reading";
+        if(p.c.activity==="test")p.pose="review";
+      }
+    }
+  }
+  function action(p){
+    if(p.receiving>time)return "Evrakı aldı";
+    return ({gather:"Toplantıya gidiyor",discuss:p.speaking?"Anlatıyor":"Dinliyor",
+      returning:"Masasına dönüyor",deliver:"Evrak götürüyor",handoff:"Teslim ediyor",
+      waiting:"Kahve sırası",toCoffee:"Kahve molası",pour:"Kahve alıyor",toIdle:"Kahvesini aldı",sip:"Kahve molası"})[p.phase];
+  }
+  function folder(p){
+    if(!["deliver","handoff"].includes(p.phase))return "";
+    const t=p.phase==="handoff"?Math.min(1,(time-p.since)/(p.until-p.since)):0;
+    const x=p.phase==="handoff"?-16-Math.round(33*t):p.facesRight?5:-19;
+    const y=-24-Math.round(9*t+6*Math.sin(t*Math.PI));
+    return '<g transform="translate('+x+' '+y+')" stroke="#694b43" stroke-width="1.5" fill="#e6a34f"><path d="M0 0h6l2 2h7v10H0z"/><path fill="#fff6dc" d="M2 2h11v8H2z"/><path fill="#ffce71" d="M0 5h16l-2 8H0z"/><path stroke="#fff6dc" d="M3 8h6"/></g>';
+  }
+
   function sync(characters){
     const present=new Set();
     for(const c of characters){
@@ -127,16 +273,32 @@ const Ambient = (() => {
       const home=[c.x,c.y];
       let person=tracks.get(c.key);
       if(!person){
-        person={home,c};
+        person={home,c,ready:time+delay(c.status==="done"?450:2300)};
         tracks.set(c.key,person);
         park(person);
       }else{
         const moved=distance(home,person.home)>0;
-        const eligibilityChanged=eligible(person.c)!==eligible(c);
+        const changed=person.c.status!==c.status || person.c.started_at!==c.started_at;
         person.c=c;
-        if(moved || eligibilityChanged){
+        if(changed){
+          if(courier===person)courier=null;
+          queue.delete(person);
+          person.finished=person.met=person.delivered=false;
+          person.ready=time+delay(c.status==="done"?450:2300);
+        }
+        if(changed && c.status==="done" && socialPhase(person) && walkable(person.position)){
+          // Finish a task in place, even if it ended halfway to the meeting.
+          person.home=home;
+          person.phase="idle";
+          person.path=null;
+          person.pose=undefined;
+        }else if(changed || moved && person.phase==="idle"){
           person.home=home;
           park(person);
+        }else if(moved){
+          person.home=home;
+          if(person.phase==="returning")back(person);
+          if(person.phase==="toIdle")person.path=route(person.position,home)||person.path;
         }
       }
     }
@@ -180,7 +342,7 @@ const Ambient = (() => {
           person.drinking=false;
           person.facesRight=false;
           person.until=time+jitter(900,2100,600);
-          coffeeGap=time+jitter(2000,5500,400);
+          coffeeGap=time+(queue.size?delay(350):jitter(2000,5500,400));
         }
         break;
       case "sip":
@@ -197,7 +359,11 @@ const Ambient = (() => {
 
   function personPose(person){
     switch(person.phase){
+      case "gather":case "returning":case "deliver":
       case "toCoffee":return steps[Math.floor(person.step/8)%steps.length];
+      case "discuss":return person.speaking?"pointing":"idle";
+      case "handoff":return "pointing";
+      case "waiting":return "idle";
       case "pour":return "idle";
       case "toIdle":return "carry"+steps[Math.floor(person.step/8)%steps.length];
       case "sip":return person.drinking?"sip":"mug";
@@ -328,6 +494,8 @@ const Ambient = (() => {
   }
 
   function reset(){
+    meeting=courier=null;
+    queue.clear();
     cat.facesRight=false;
     sleep();
     for(const person of tracks.values())park(person);
@@ -335,11 +503,7 @@ const Ambient = (() => {
 
   function tick(delta){
     time+=delta;
-    for(const person of tracks.values()){
-      if(!eligible(person.c))continue;
-      coffee(person,delta);
-      person.pose=personPose(person);
-    }
+    social(delta);
     animateCat(delta);
   }
 
@@ -355,5 +519,5 @@ const Ambient = (() => {
   }
 
   reset();
-  return {sync,tick,reset,motion,tracks,cat,steam,catHeight};
+  return {action,folder,sync,tick,reset,motion,tracks,cat,steam,catHeight};
 })();

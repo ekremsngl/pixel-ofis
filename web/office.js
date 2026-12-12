@@ -15,7 +15,7 @@ const stations = {
   interns:Art.seats.interns
 };
 const idle = [
-  {agent:"lead",model:"Claude",x:126,y:324},
+  {agent:"lead",model:"Claude",x:25,y:264},
   {agent:"codex",model:"Codex",x:194,y:326},
   {agent:"antigravity",model:"Gemini",x:228,y:290}
 ];
@@ -51,7 +51,7 @@ function sample(){
   const recent=[];
   const runs=specs.map(([agent,name,model,role,task,status,age],i)=>{
     const run_id="ornek-"+i,started_at=iso(now-age*1000),ended_at=status==="working"?null:iso(now-(i*3+4)*1000);
-    const fields={agent,name,model,role,task,run_id};
+    const fields={agent,name,model,role,task,run_id,project:"demo"};
     if(ended_at)recent.push({...fields,ts:ended_at,status:status==="done"?"end":status,output:run_id+".txt"});
     return {...fields,status,started_at,ended_at,duration_s:((ended_at?Date.parse(ended_at):now)-Date.parse(started_at))/1000};
   });
@@ -98,7 +98,7 @@ function assign(runs){
     const seat=hasChair&&isTyping(r)?spot:null;
     const standOffset=hasChair&&!seat?(facesRight?14:-14):0;
     const [px,py]=!seat&&spot.standing?spot.standing:[x,y+standOffset];
-    const doneAndFree=r.status==="done" && zone==="interns" && !working.has(identity(r));
+    const doneAndFree=r.status==="done" && zone!=="lead" && !working.has(identity(r));
     occupants.push({...r,key:r.run_id,doneAndFree,x:px,y:py,seat});
   }
   occupants.push(...idle.filter(c=>!runs.some(r=>r.agent===c.agent)).map(c=>({...c,key:"idle/"+c.agent})));
@@ -126,7 +126,17 @@ function character(c, scale) {
 function chairAt(seat, occupant, scale) {
   const {base,back}=Art.chair(seat.facesRight);
   if(!occupant)return base+back;
-  const sprite=character(occupant,scale);
+  let sprite=character(occupant,scale);
+  if(occupant.activity && occupant.status==="working"){
+    const glyph=Object.assign(Object.create(null),{
+      test:'M1 6h2v2h2V6h2V4h2V2h2v3H9v2H7v2H5v2H3V9H1z',
+      edit:'M1 8h2V6h2V4h2V2h2v2h2v2H9v2H7v2H5v1H1z',
+      search:'M1 1h7v2H3v4h4V3h2v5h2v3H8V9H1z',
+      command:'M1 2h2v2h2v2H3v2H1V6h2V4H1zm5 6h5v2H6z',
+      tool:'M1 1h3v3h4V1h3v5H7v5H5V6H1z'
+    })[occupant.activity];
+    if(glyph)sprite+='<g transform="translate('+(seat.facesRight?14:-27)+' -39)" pointer-events="none"><rect width="14" height="14" rx="2" fill="#44394f" stroke="#fff4db"/><path transform="translate(1 1)" fill="#99e1bb" d="'+glyph+'"/></g>';
+  }
   return seat.facesRight?base+sprite+back:back+base+sprite;
 }
 function extraScene(c) {
@@ -201,7 +211,9 @@ function spriteArt(item,body){
   return '<g id="'+item.spriteId+'">'+body+'</g>';
 }
 
-const furnishings=Art.objects().map(fixedLayer);
+const turntable=fixedLayer(Art.recordPlayer());
+const furnishings=[...Art.objects().map(fixedLayer),turntable];
+Music.mount($("record-player"));
 const chairs=[...Art.seats.interns,...Art.seats.codex,Art.seats.lead].map(seat=>({
   seat, item:fixedLayer(seat)
 }));
@@ -223,8 +235,19 @@ function showRoom(runs){
   currentRuns=runs;
   const {occupants,extra}=assign(runs);
   Ambient.sync(occupants);
+  refreshActors();
+  drawRoom();
+  showExtras(extra);
+}
+let seatKey="";
+function seating(){
+  return JSON.stringify([...Ambient.tracks.values()].filter(p=>p.c.seat && p.phase==="idle").map(p=>p.c.key));
+}
+function refreshActors(){
+  seatKey=seating();
+  const occupants=[...Ambient.tracks.values()].map(p=>p.phase==="idle"?p.c:{...p.c,seat:null});
   for(const [key,item] of walkers){
-    if(!Ambient.tracks.has(key) || Ambient.tracks.get(key).c.seat){
+    if(!occupants.some(c=>c.key===key && !c.seat)){
       item.el.remove();
       walkers.delete(key);
     }
@@ -237,24 +260,42 @@ function showRoom(runs){
   for(const {seat,item} of chairs){
     const {x,y,facesRight}=seat;
     const occupant=occupants.find(c=>c.seat===seat);
-    artwork(item,occupant?[Cast.identity(occupant),Cast.poseFor(occupant),Environment.revision].join("/"):"empty",()=>chairAt(seat,occupant));
-    if(occupant&&Art.seats.interns.includes(seat)){
+    artwork(item,occupant?[Cast.identity(occupant),Cast.poseFor(occupant),occupant.activity,Environment.revision].join("/"):"empty",()=>chairAt(seat,occupant));
+    if([...Ambient.tracks.values()].some(p=>p.c.seat===seat)&&Art.seats.interns.includes(seat)){
       laptops.push(fixedLayer({x:x-7,y:y+(facesRight?-24:11),depth:Art.sharedDesk.depth+.5,body:Art.laptop(facesRight)}));
     }
   }
   makeLabels();
-  drawRoom();
-  showExtras(extra);
 }
 
 function drawRoom(){
+  if(seatKey!==seating())refreshActors();
+  let changed=false;
+  for(const pin of labels){
+    const label=Ambient.action(pin.track);
+    if(label===pin.action)continue;
+    pin.action=label;
+    const {c}=pin.track;
+    const el=pin.callout;
+    if(!el)continue;
+    el.hidden=!label && !c.status;
+    const speech=!!label || c.status==="working";
+    el.className=speech?"bubble":"signal "+c.status;
+    if(speech)el.replaceChildren(node("span","",label||taskLabel(c)));
+    else el.textContent=symbols[c.status];
+    el.title=label||c.task;
+    changed=true;
+  }
+  if(changed)measureLabels();
   const items=[...furnishings,...chairs.map(c=>c.item),...laptops,catLayer,steamLayer];
   let moved=false;
   for(const [key,item] of walkers){
-    const {c,position:point,pose,facesRight,path}=Ambient.tracks.get(key);
+    const track=Ambient.tracks.get(key);
+    const {c,position:point,pose,facesRight,path}=track;
+    const folder=Ambient.folder(track);
     if(position(item,...point))moved=true;
-    artwork(item,[Cast.identity(c),pose||Cast.poseFor(c),facesRight,c.status==="stopped",Environment.revision].join("/"),
-      ()=>personShadow+spriteArt(item,Cast.person(c,{pose,facesRight,outfit:Environment.outfit(c)})));
+    artwork(item,[folder,Cast.identity(c),pose||Cast.poseFor(c),facesRight,c.status==="stopped",Environment.revision].join("/"),
+      ()=>personShadow+spriteArt(item,Cast.person(c,{pose,facesRight,outfit:Environment.outfit(c)})+folder));
     item.depth=point[0]+point[1];
     item.moving=Boolean(path?.length);
     items.push(item);
@@ -306,13 +347,17 @@ function measureLabels(){
   layoutLabels();
 }
 
+const activities={test:"Test komutu",edit:"Dosya değişikliği",search:"Web araması",command:"Terminal",tool:"Araç çağrısı"};
+function taskLabel(c){
+  return activities[c.activity] ? activities[c.activity]+" · "+c.task : c.task;
+}
 function makeLabels(){
   const host=$("labels");
   host.replaceChildren();
   plateLayer.replaceChildren();
   labels=[...Ambient.tracks.values()].map((track,index)=>{
     const {c}=track;
-    const item=c.seat?chairs.find(({seat})=>seat===c.seat).item:walkers.get(c.key);
+    const item=c.seat && track.phase==="idle"?chairs.find(({seat})=>seat===c.seat).item:walkers.get(c.key);
     const el=svgNode("g"), plate=svgNode("foreignObject");
     const clip=svgNode("clipPath"), rect=svgNode("rect"), cover=svgNode("g");
     clip.id="plate-clip-"+index;
@@ -330,11 +375,12 @@ function makeLabels(){
     el.append(clip,plate,cover);
     plateLayer.append(el);
     let callout;
-    if(c.status){
+    if(c.status || c.agent==="lead"){
       const speech=c.status==="working";
       callout=node("span",speech?"bubble":"signal "+c.status);
-      if(speech){callout.append(node("span","",c.task));callout.title=c.task;}
+      if(speech){callout.append(node("span","",taskLabel(c)));callout.title=c.task;}
       else {callout.textContent=symbols[c.status];callout.title=statuses[c.status];}
+      callout.hidden=!c.status;
       host.append(callout);
     }
     return {track,item,el,plate,rect,cover,tag,callout};
@@ -401,6 +447,10 @@ function layoutLabels(){
   const width=labelWidth,height=labelHeight;
   if(!width)return;
   const scale=width/794, obstacles=[];
+  turntable.bounds??=turntable.drawing.getBBox();
+  const {x:left,y:top,width:span,height:rise}=turntable.bounds;
+  const deckX=Art.origin[0]+turntable.x+left, deckY=Art.origin[1]+turntable.y+top;
+  obstacles.push({l:deckX*scale,r:(deckX+span)*scale,t:deckY*scale,b:(deckY+rise)*scale});
   const pins=labels.map(pin=>{
     const {c,position,home}=pin.track;
     const [x,y]=Art.project(...position);
@@ -429,7 +479,7 @@ function layoutLabels(){
     obstacles.push({l:x-half,r:x+half,t:y+plateOffset,b:y+plateOffset+tagHeight});
   }
   for(const {callout:el,x,y,h,headwear,behindDesk,walking,calloutWidth:w,calloutHeight:hh} of pins){
-    if(!el)continue;
+    if(!el || el.hidden)continue;
     const offsets=walking?[0,-w,w,-w*1.5,w*1.5]
       :behindDesk?[w*.43,w*.3,0,-w*.3,-w*.43]:[0,-w*.3,w*.3,-w*.43,w*.43];
     // A tall hat can push a status badge into a neighbour's speech bubble.
@@ -605,7 +655,12 @@ function showRecent(items){
 }
 
 function showState(state){
-  const runs=state.runs;
+  // During a server upgrade the old API still exposes metadata on recent events.
+  const runs=state.runs.map(r=>{
+    if(r.project)return r;
+    const event=state.recent.find(e=>e.run_id===r.run_id && e.project);
+    return event?{...r,project:event.project,parent:event.parent}:r;
+  });
   const roomRuns=[...runs,...(state.lead||[])];
   const roomKey=JSON.stringify(roomRuns.map(({duration_s,...rest})=>rest));
   if(lastRoom!==roomKey){
@@ -624,7 +679,7 @@ function showState(state){
       name.append(node("span","agent-name",r.name),node("span","sub",prettyModel(r.model)));
       ident.append(iconView(r),name);
       row.insertCell().append(ident);
-      row.insertCell().append(node("span","",r.task),node("span","sub",roles[r.role]||r.role));
+      row.insertCell().append(node("span","",r.task),node("span","sub",[roles[r.role]||r.role,activities[r.activity]].filter(Boolean).join(" · ")));
       timeCells.push(row.insertCell());
       row.insertCell().append(badge(r.status));
       return row;
@@ -699,7 +754,33 @@ Ambient.motion.addEventListener("change",()=>{
   resumeAnimation();
 });
 if(mock){
-  showState(sample());
+  const demoState=sample();
+  showState(demoState);
+  if(params.get("social")==="1"){
+    // Isolated visual rehearsal. No writes to the real event log.
+    let cycle=0;
+    function rehearse(){
+      const scene=sample();
+      scene.runs=scene.runs.filter(r=>r.status==="working");
+      for(const r of scene.runs)r.run_id+="-"+cycle;
+      scene.recent=[];
+      scene.runs[0].activity="edit";
+      showState(scene);
+      setTimeout(()=>{
+        scene.runs[0].activity="test";
+        showState(scene);
+      },12500);
+      setTimeout(()=>{
+        const r=scene.runs.at(-1);
+        r.status="done";
+        r.ended_at=new Date().toISOString();
+        showState(scene);
+      },15500);
+      cycle++;
+    }
+    rehearse();
+    setInterval(rehearse,39000);
+  }
   connection("mock","Örnek veri");
   if(params.get("open")==="1")$("recent").querySelector(".event-toggle")?.click();
 }

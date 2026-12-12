@@ -165,12 +165,15 @@ def handle_hook(payload):
     if event not in ("SubagentStart", "SubagentStop", "UserPromptSubmit", "Stop"):
         return
 
-    from ofis.log_event import EVENTS_PATH, log_event
+    from ofis.log_event import EVENTS_PATH, log_event, project_id
+    project = project_id(payload.get("cwd") if isinstance(payload.get("cwd"), str) else None)
+    session = payload.get("session_id")
+    parent = "lead-" + session[:8] if isinstance(session, str) and session else ""
 
     if event in ("UserPromptSubmit", "Stop"):
         run_id = "lead-" + text_field(payload, "session_id")[:8]
         log_event(
-            run_id=run_id, agent="lead", name="Lider",
+            run_id=run_id, project=project, agent="lead", name="Lider",
             model=full_model(payload) or os.environ.get("PIXEL_OFIS_LEAD_MODEL") or "claude",
             role="lead", task="Planlıyor",
             status="start" if event == "UserPromptSubmit" else "end",
@@ -187,7 +190,7 @@ def handle_hook(payload):
             pending = None  # Still log the start, just without the task description.
         fields = start_fields(agent_type, pending)
         fields["model"] = full_model(payload) or fields["model"]
-        log_event(run_id=run_id, status="start", **fields)
+        log_event(run_id=run_id, project=project, parent=parent, status="start", **fields)
     else:
         from ofis.outputs import HOOK_OUTPUT_LIMIT, RUN_ID, save_output
 
@@ -207,7 +210,7 @@ def handle_hook(payload):
                 fields["output"] = save_output(run_id, lambda output: output.write(data))
             except OSError:
                 pass  # Log the end even if the output could not be saved.
-        log_event(run_id=run_id, status="end", **fields)
+        log_event(run_id=run_id, project=project, parent=parent, status="end", **fields)
 
 
 def main():

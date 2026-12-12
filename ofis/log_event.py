@@ -1,4 +1,6 @@
 import argparse
+import hashlib
+import os
 import json
 import msvcrt
 from datetime import datetime
@@ -10,7 +12,17 @@ AGENTS = {"lead": "Lider", "codex": "Codex", "antigravity": "Gemini", "claude": 
 ROLES = ("lead", "researcher", "implementer", "reviewer", "tester")
 STATUSES = ("start", "end", "error", "stopped")
 REQUIRED_FIELDS = ("run_id", "agent", "name", "model", "role", "task", "status")
-OPTIONAL_FIELDS = ("detail", "output")
+OPTIONAL_FIELDS = ("detail", "output", "project", "parent", "activity")
+
+
+def project_id(cwd=None):
+    """Group worktrees without recording their absolute paths."""
+    root = Path(cwd or os.getcwd()).absolute()
+    for directory in (root, *root.parents):
+        if (directory / ".git").exists():
+            root = directory
+            break
+    return hashlib.sha256(os.path.normcase(str(root)).encode("utf-8")).hexdigest()[:20]
 
 
 def valid_fields(fields):
@@ -19,7 +31,7 @@ def valid_fields(fields):
         and bool(fields["run_id"])
         and fields["agent"] in AGENTS
         and fields["role"] in ROLES
-        and fields["status"] in STATUSES
+        and fields["status"] in (*STATUSES, "activity")
         and all(isinstance(fields.get(key, ""), str) for key in OPTIONAL_FIELDS)
     )
 
@@ -29,6 +41,8 @@ def local_now():
 
 
 def log_event(**fields):
+    if not fields.get("project"):
+        fields["project"] = project_id()
     if not valid_fields(fields) or fields.keys() - {*REQUIRED_FIELDS, *OPTIONAL_FIELDS}:
         raise ValueError("Invalid event fields")
 
@@ -52,6 +66,8 @@ def add_run_arguments(parser, *, require_name=False):
     parser.add_argument("--name", required=require_name)
     parser.add_argument("--model", required=True)
     parser.add_argument("--role", required=True, choices=ROLES)
+    parser.add_argument("--project", default=argparse.SUPPRESS)
+    parser.add_argument("--parent", default=argparse.SUPPRESS)
     parser.add_argument("--task", required=True)
 
 
