@@ -13,6 +13,20 @@ Claude Code alt ajanları (hook'larla), Codex CLI ve Antigravity CLI (`ofis_run.
 
 ![Pixel Ofis, yılbaşı gece görünümü](screenshots/env-worn.png)
 
+## Gereksinimler ve varsayımlar
+
+Proje şu an tek bir kurulum için yazıldı ve aşağıdaki varsayımlara dayanıyor. Farklı bir ortamda kullanacaksanız önce bunlara bakın.
+
+- **İşletim sistemi: yalnızca Windows.** `ofis/log_event.py`, `ofis/outputs.py` ve `ofis/claude_hook.py` dosya kilidi için Windows'a özel `msvcrt` modülünü kullanır; sunucu da bu modülleri yükler. macOS ve Linux'ta sunucu, sarmalayıcı ve hook çalışmaz. Bu sistemlerde yalnızca örnek mod (`web/index.html?mock=1` dosyasını tarayıcıda açmak) çalışır. `ofis-ac.ps1` kısayolu da PowerShell ve Windows `py` başlatıcısını kullanır.
+- **Python 3.11 veya üstü**, yalnızca standart kütüphane. Ek paket kurulmaz.
+- **Güncel bir tarayıcı** (Edge, Chrome veya Firefox). Sayfa çevrimdışı çalışır; internete yalnızca "Gerçek hava" seçiliyken, şehir adı ve koordinatlarla Open-Meteo'ya bağlanır.
+- **Desteklenen ajanlar:**
+  - **Claude Code alt ajanları ve lider tur:** `~/.claude/settings.json` içindeki hook'larla otomatik görünür. Alt ajan çıktısını okuma, Claude Code masaüstü uygulamasının alt ajan kayıt dosyası biçimine dayanır; başka bir istemcide veya sürümde çıktı satırları boş kalabilir.
+  - **Codex CLI ve Antigravity CLI:** yalnızca `ofis_run.py` sarmalayıcısıyla başlatıldıklarında görünür. Codex için çıktıdan cevap ayıklama, Codex CLI'ın `codex exec` çıktı biçimine dayanır.
+  - **Diğer CLI'lar:** `ofis_run.py` her komutu sarabilir, ama ofiste karakteri olan ajan türleri sabittir: `lead`, `codex`, `antigravity`, `claude`. Başka bir ajan için bu türlerden birini seçmeniz ya da yeni karakter eklemeniz gerekir.
+- **Yerel kullanım:** Sunucu yalnızca `127.0.0.1` üzerinde dinler ve kimlik doğrulaması yoktur; ağa açmak için tasarlanmadı. Çıktılardaki dosyalar yalnızca kullanıcı klasörünüz (`~`) altındaysa sunulur.
+- **Kişisel veriler:** Ajan olayları ve çıktıları `data/` klasöründe tutulur ve `.gitignore` ile repoya girmez.
+
 ## Başlatma
 
 En kolay yol: masaüstündeki **Pixel Ofis** kısayoluna çift tıklayın. Kısayol `ofis-ac.ps1` betiğini çalıştırır: sunucu kapalıysa onu küçültülmüş bir pencerede başlatır, sonra ofisi varsayılan tarayıcıda açar. Sunucuyu durdurmak için o küçültülmüş pencereyi kapatın.
