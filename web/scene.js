@@ -70,7 +70,7 @@ const Art = (() => {
   const afterDark = body => '<g class="after-dark">'+body+'</g>';
 
   function skyline(w,h,left) {
-    let s=rect(0,0,w,h,"url(#twilight)");
+    let s=rect(0,0,w,h,"url(#twilight)")+'<g class="clear-sky">';
     for(let i=0;i<29;i++){
       const x=4+(i*47)%(w-8), y=5+(i*11+Math.floor(i/4)*7)%22;
       s+=rect(x,y,1.3,1.3,i%3?"#edebff":"#ffdf9e");
@@ -79,6 +79,7 @@ const Art = (() => {
     // Cancel the wall shear so the crescent stays round.
     if(!left)s+=move(58,22,'<g transform="matrix(1 -.5 0 1 0 0)">'+
       ellipse(0,0,11,11,"#fff3b91c")+path("M2-7A7 7 0 1 0 7 3A7 7 0 0 1 2-7","#ffefaa")+'</g>');
+    s+="</g>";
     for(let i=0;i*8<w;i++){
       const x=i*8, ht=7+(i*7)%13;
       s+=rect(x,h-ht,Math.min(8,w-x),ht,"#53558a");
@@ -92,21 +93,57 @@ const Art = (() => {
     }
     return afterDark(s+path("M6 3h9L3 24V9zM92 3h4L81 27h-4z","#bbcfff24"));
   }
-  function snow(w,h,id) {
+  function snow(w,h) {
     // Two identical bands scroll by one window height for a seamless loop.
     let dots="";
     for(let i=0;i<33;i++){
       const size=i%4 ? 1.9 : 2.8;
       dots+=rect(2+(i*29)%(w-5),(i*13+i*i*3)%h,size,size,"#fff");
     }
-    return holiday(`<clipPath id="${id}">${rect(0,0,w,h,"white")}</clipPath>
-      <g clip-path="url(#${id})"><g class="flakes" style="--fall:${h}px">${move(0,-h,dots)+dots}</g></g>`
-      +path(`M0 ${h}v-2l10 -2 13 2 16 -1 7 1 17 -2 16 2 20 -2 9 2H${w}v2Z`,"#f8fcff"));
+    return `<g class="snow"><g class="flakes" style="--fall:${h}px">${move(0,-h,dots)+dots}</g>`
+      +path(`M0 ${h}v-2l10 -2 13 2 16 -1 7 1 17 -2 16 2 20 -2 9 2H${w}v2Z`,"#f8fcff")+"</g>";
+  }
+  function rain(w,left,heavy) {
+    // Repeat the same stepped strokes one animation cycle upwind and downwind.
+    const id=(heavy?"squall":"rain")+(left?"-left":"-right");
+    let strokes="";
+    const count=heavy?34:40;
+    for(let i=0;i<count;i++){
+      const x=Math.floor((i+.5)*(w+18)/count);
+      const y=(i*17+Math.floor(i/3)*11+(left?0:19)+(heavy?23:0))%48-12;
+      const length=(heavy?4:2)+i%2;
+      const color=i%3?"#e2faffd9":"#a8dfff99";
+      strokes+=path(`M${x} ${y}`+"v3h-1".repeat(length)+"v-3h1".repeat(length)+"Z",color);
+    }
+    return `<g class="${heavy?"downpour":"rain"}"><g class="streaks">
+      <g id="${id}">${strokes}</g><use href="#${id}" x="16" y="-48"/><use href="#${id}" x="-16" y="48"/>
+      </g></g>`;
+  }
+  function weatherGlass(w,h,left) {
+    const id=left?"glass-left":"glass-right";
+    let drops="";
+    for(const [x,y] of [[.09,21],[.24,8],[.41,31],[.57,18],[.76,26],[.91,7]]){
+      drops+=move(Math.round(w*x),left?y:38-y,
+        path("M0 0h1v2h1v2h-3V2h1Z","#30577d99")+rect(-1,1,2,2,"#efffff")+rect(0,3,1,1,"#9bd6ef"));
+    }
+    return `<clipPath id="${id}">${rect(0,0,w,h,"white")}</clipPath><g clip-path="url(#${id})">
+      <g class="overcast">${rect(0,0,w,h,"url(#cloud-cover)")}
+        ${path("M0 0H140V8h-12v3h-14v-1H99v4H79v-3H67V8H54v3H39v3H18v-3H0Z","#38486a33")}
+      </g>
+      <g class="mist">${rect(0,0,w,h,"url(#fog-bank)")}
+        ${path("M0 18h19v-2h17v2h13v2H0zm65 4h13v-2h25v2h31v2H65zM8 30h23v-2h32v2h18v2H8zm85 5h14v-2h29v4H93z","#f5ffff59")}
+      </g>
+      ${snow(w,h)+rain(w,left,false)+rain(w,left,true)}
+      <g class="rain">${drops}</g>
+      <g class="flash">${rect(0,0,w,h,"#edf7ffb0")}
+        ${left?"":path("M66 0h4l-9 16h6L52 34l8-15h-6Z","#fffde1")}
+      </g></g>`;
   }
   function windowArt(w,h,left=false) {
     let s=rect(-3,-3,w+6,h+7,"#628780",2)+rect(0,0,w,h,"#a5d6d7")+rect(2,h*.52,w-4,h*.45,"#d4dfca");
-    s+=ellipse(w*.73,14,8,8,"#fff0b5");
+    s+='<g class="clear-sky">'+ellipse(w*.73,14,8,8,"#fff0b5");
     for(const [x,y] of [[9,15],[w*.4,8],[w*.78,24]])s+=path(`M${x} ${y}q1-4 5-3q2-7 8-3q4 0 5 4q6-1 7 3z`,"#edf3df");
+    s+="</g>";
     const heights=[14,9,19,15,10,21,12,18];
     for(let i=0;i<Math.floor(w/12);i++){
       const ht=heights[i%8], x=i*12+2;
@@ -114,7 +151,7 @@ const Art = (() => {
     }
     for(let i=0;i<3;i++)s+=path(`M${10+i*34} ${h}l6-10 4 5 4-3 5 8z`,"#769f91");
     s+=path(`M7 4h12L4 26V11zM${w*.6} 3h5l-17 24h-5z`,"#f2fff44d");
-    s+=holiday(rect(0,0,w,h,"#729fca50"))+skyline(w,h,left)+snow(w,h,left?"snow-left":"snow-right");
+    s+='<g class="snow">'+rect(0,0,w,h,"#729fca50")+"</g>"+skyline(w,h,left)+weatherGlass(w,h,left);
     for(const x of [0,w/3,2*w/3,w-3])s+=rect(x,0,3,h,"#edf0d8");
     return s+rect(0,0,w,3,"#f8f0d5")+rect(0,12,w,2,"#dedfcb")+rect(-4,h,w+8,4,"#f6dfb8")+rect(-4,h+4,w+8,2,"#b19780");
   }
@@ -196,11 +233,22 @@ const Art = (() => {
     s+=box(-5,-5,6,D+8,89,4,["#f5efdb","#bcceb9","#abc2af"],ink,1.1)+box(-5,-5,W+8,6,89,4,["#f5efdb","#d5dfc7","#b1c4b3"],ink,1.1);
     s+=box(0,0,2,D,1,6,trim,"#9caa95",.7)+box(0,0,W,2,1,6,trim,"#9caa95",.7);
     s+='<defs><linearGradient id="twilight" x2="0" y2="1"><stop stop-color="#171d45"/><stop offset=".62" stop-color="#404984"/><stop offset="1" stop-color="#af7494"/></linearGradient></defs>';
+    s+=`<defs>
+      <linearGradient id="cloud-cover" x2="0" y2="1">
+        <stop stop-color="var(--cloud)" /><stop offset="1" stop-color="var(--rain-tint)" stop-opacity=".42"/>
+      </linearGradient>
+      <linearGradient id="fog-bank" x2="0" y2="1">
+        <stop stop-color="var(--fog)" stop-opacity=".85"/><stop offset=".55" stop-color="var(--fog)" stop-opacity=".94"/>
+        <stop offset="1" stop-color="var(--fog)" stop-opacity=".55"/>
+      </linearGradient>
+    </defs>`;
     s+=wallArt("left",1,156,76,windowArt(134,42,true))+wallArt("left",1,305,70,board());
     s+=wallArt("left",1,207,64,rect(0,0,32,24,"#ad836b",1)+rect(2,2,28,20,"#d5a87e")+rect(5,5,9,11,"#f6e7c5")+rect(15,8,10,9,"#b9d1b6")+rect(8,4,2,2,"#967383")+rect(20,7,2,2,"#967383"));
     s+=wallArt("right",40,1,77,windowArt(117,43))+poster(181,1,72)+poster(209,1,65);
     s+=box(3,89,10,29,31,2,lightWood)+at(8,108,33,plant(.53))+at(13,109,31,vine());
     s+=wallArt("right",251,1,67,ellipse(0,0,11,11,"#806c62",ink)+ellipse(0,0,8.8,8.8,"#fff2d7")+path("M0-6v6l4 2","none",ink,1.7)+ellipse(0,0,1.1,1.1,ink));
+    const interior=[[0,0,89],[W,0,89],[W,0,0],[W,D,0],[0,D,0],[0,D,89]];
+    s+='<g class="room-light">'+face(interior,"#273059")+'</g><g class="flash">'+face(interior,"#eff6ff24")+'</g>';
     return s+holiday(wallArt("left",1,332,88,garland(330,5))+wallArt("right",2,1,88,garland(411,6))+
       wallArt("right",19,1,54,wreath()));
   }

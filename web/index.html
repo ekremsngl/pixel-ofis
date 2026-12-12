@@ -10,6 +10,7 @@
   <script defer src="sprites.js"></script>
   <script defer src="ambient.js"></script>
   <script defer src="environment.js"></script>
+  <script defer src="weather.js"></script>
   <script defer src="office.js"></script>
 </head>
 <body>
@@ -33,7 +34,25 @@
           </select>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
         </label>
+        <label class="environment" title="Hava">
+          <svg viewBox="0 0 20 20" id="weather-icon" aria-hidden="true"></svg>
+          <select id="weather" aria-label="Hava">
+            <option value="acik">Açık</option>
+            <option value="yagmur">Yağmurlu</option>
+            <option value="kar">Karlı</option>
+            <option value="sis">Sisli</option>
+            <option value="firtina">Fırtınalı</option>
+            <option value="gercek">Gerçek hava</option>
+          </select>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+        </label>
         <button id="toggle-talk" type="button" aria-label="Görev balonlarını göster" aria-pressed="true" title="Görev balonlarını göster veya gizle"><svg viewBox="0 0 20 20"><path d="M3 4.5h14v9H9l-4 3v-3H3z"/><path d="M6.5 8.8h.2m3.1 0h.2m3.1 0h.2"/></svg></button><button id="expand" type="button" aria-label="Tam ekran" title="Tam ekran"><svg viewBox="0 0 20 20"><path d="M3.5 8V3.5H8m4 0h4.5V8m0 4v4.5H12m-4 0H3.5V12"/></svg></button>
+        <form id="city-search" hidden>
+          <input id="weather-city" aria-label="Şehir" list="cities" placeholder="Şehir ara" maxlength="100" autocomplete="off" spellcheck="false" required>
+          <datalist id="cities"></datalist>
+          <button type="submit" aria-label="Şehir ara" title="Şehir ara"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg></button>
+          <span id="weather-status" role="status"></span>
+        </form>
       </div>
       <div class="floor-view">
       <div class="map" id="map"><svg id="office" viewBox="0 0 794 520" role="img" aria-label="Camlı lider odası, çalışma masaları, kütüphane ve kahve köşesi bulunan ofis"></svg><div id="labels"></div></div>
