@@ -1,0 +1,14 @@
+# Local agent activity and outputs (personal, never published)
+data/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Headless-browser QA profiles and scratch captures
+screenshots/.qa/
+screenshots/.qa-*
+
+# Private feedback crops
+screenshots/owner-feedback.png
+screenshots/gemini-neck.png

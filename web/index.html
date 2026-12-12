@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f9f8fc">
+  <title>Pixel Ofis</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="scene.js"></script>
+  <script defer src="sprites.js"></script>
+  <script defer src="ambient.js"></script>
+  <script defer src="environment.js"></script>
+  <script defer src="office.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="bar wrap">
+    <div class="brand"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#423756"/><g stroke="#332e42" stroke-linejoin="round" stroke-width="1.3"><path d="m6 21 13-7 15 7-13 7z" fill="#ede2bc"/><path d="m6 21 15 7v5L6 26z" fill="#b2c9ae"/><path d="m21 28 13-7v5l-13 7z" fill="#75aaa0"/><path d="m10 10 11 5v10l-11-5z" fill="#98d2bd"/><path d="m10 10 3-2 11 5-3 2z" fill="#e6f6d9"/><path d="m21 15 3-2v10l-3 2z" fill="#779d95"/></g></svg><span>Pixel Ofis</span></div>
+    <span class="brand-sub">Ajan çalışma alanı</span>
+    <div id="connection" class="connection" role="status">Bağlanıyor</div>
+  </div></header>
+  <main class="wrap">
+    <div class="office-heading"><h1>Ofis görünümü</h1><p class="activity"><i></i><span id="activity">0 ajan çalışıyor</span></p></div>
+    <section class="stage" id="stage" aria-label="İzometrik ofis katı">
+      <div class="stage-label"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 7 8-4 8 4-8 4zM2 10l8 4 8-4M2 13l8 4 8-4"/></svg> KAT 01</div>
+      <div class="map-tools">
+        <label class="environment">
+          <svg viewBox="0 0 20 20" id="mode-icon" aria-hidden="true"></svg>
+          <select id="environment" aria-label="Ortam">
+            <option value="gunduz">Gündüz</option>
+            <option value="gece">Gece</option>
+            <option value="otomatik" selected>Otomatik</option>
+            <option value="yilbasi">Yılbaşı</option>
+          </select>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+        </label>
+        <button id="toggle-talk" type="button" aria-label="Görev balonlarını göster" aria-pressed="true" title="Görev balonlarını göster veya gizle"><svg viewBox="0 0 20 20"><path d="M3 4.5h14v9H9l-4 3v-3H3z"/><path d="M6.5 8.8h.2m3.1 0h.2m3.1 0h.2"/></svg></button><button id="expand" type="button" aria-label="Tam ekran" title="Tam ekran"><svg viewBox="0 0 20 20"><path d="M3.5 8V3.5H8m4 0h4.5V8m0 4v4.5H12m-4 0H3.5V12"/></svg></button>
+      </div>
+      <div class="floor-view">
+      <div class="map" id="map"><svg id="office" viewBox="0 0 794 520" role="img" aria-label="Camlı lider odası, çalışma masaları, kütüphane ve kahve köşesi bulunan ofis"></svg><div id="labels"></div></div>
+      <div class="legend" aria-label="Durum renkleri"><span class="working">Çalışıyor</span><span class="done">Bitti</span><span class="error">Hata</span><span class="stopped">Durdu</span></div>
+      </div>
+      <div id="wardrobe" hidden>
+        <div id="items" aria-label="Yılbaşı kıyafetleri"></div>
+        <p>Kıyafeti karaktere sürükle. Çıkarmak için geri sürükle. Hepsini çıkarmak için karaktere çift tıkla.</p>
+      </div>
+      <img id="drag-item" alt="" hidden>
+    </section>
+    <section id="overflow" hidden aria-label="Ek çalışma alanı"><h2>Ek çalışma alanı</h2><div id="extra-seats"></div></section>
+    <div class="panels">
+      <section class="panel" aria-labelledby="runs-title">
+        <div class="panel-title"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 8v9"/></svg><h2 id="runs-title">Görevler</h2><span id="run-count" class="count">0</span></div>
+        <div class="table-scroll"><table><thead><tr><th>Ajan / Model</th><th>Görev</th><th>Süre</th><th>Durum</th></tr></thead><tbody id="runs"></tbody></table></div>
+        <p id="empty-runs" class="empty">Henüz açık görev yok.</p>
+      </section>
+      <section class="panel" aria-labelledby="recent-title">
+        <div class="panel-title"><svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1.8 5.4M3 4.5v5h5M10 6v4l3 2"/></svg><h2 id="recent-title">Son olaylar</h2></div>
+        <ol id="recent" class="events"></ol><p id="empty-recent" class="empty">Henüz olay yok.</p>
+      </section>
+    </div>
+  </main>
+  <dialog id="output-lightbox" aria-labelledby="lightbox-caption">
+    <figure>
+      <button id="lightbox-close" type="button" aria-label="Görseli kapat">×</button>
+      <img id="lightbox-image" alt="">
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </dialog>
+</body>
+</html>
