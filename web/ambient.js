@@ -253,10 +253,8 @@ const Ambient = (() => {
     }
   }
   function action(p){
-    if(p.receiving>time)return "Evrakı aldı";
-    return ({gather:"Toplantıya gidiyor",discuss:p.speaking?"Anlatıyor":"Dinliyor",
-      returning:"Masasına dönüyor",deliver:"Evrak götürüyor",handoff:"Teslim ediyor",
-      waiting:"Kahve sırası",toCoffee:"Kahve molası",pour:"Kahve alıyor",toIdle:"Kahvesini aldı",sip:"Kahve molası"})[p.phase];
+    // Ambient walks (coffee, folders, meetings) stay silent; bubbles show only real tasks.
+    return "";
   }
   function folder(p){
     if(!["deliver","handoff"].includes(p.phase))return "";

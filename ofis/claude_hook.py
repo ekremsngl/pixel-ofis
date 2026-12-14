@@ -97,14 +97,53 @@ def stop_fields(path, run_id, agent_type):
     for event, _ in reversed(list(read_events(path))):
         if event["run_id"] == run_id and event["status"] == "start":
             return {key: event[key] for key in RUN_FIELDS}
-    return start_fields(agent_type)
+    # No start: the desktop app's own helper agents (e.g. reply suggestions)
+    # send only SubagentStop. They are not part of the user's work.
+    return None
+
+
+def claude_model(model):
+    if isinstance(model, str) and model.casefold().startswith("claude-") and len(model) <= 64:
+        return model
+    return None
 
 
 def full_model(payload):
     """The exact Claude model id Claude Code sends (e.g. 'claude-haiku-5-5'), or None."""
-    model = payload.get("model")
-    if isinstance(model, str) and model.casefold().startswith("claude-") and len(model) <= 64:
+    return claude_model(payload.get("model"))
+
+
+def lead_model(payload, tail_bytes=262144):
+    """The lead's model: from the payload, else from its latest reply in the transcript.
+
+    UserPromptSubmit and Stop carry no model, so without this the lead shows as 'claude'.
+    """
+    model = full_model(payload)
+    if model:
         return model
+    path = payload.get("transcript_path")
+    if not isinstance(path, str):
+        return None
+    allowed = Path.home() / ".claude" / "projects"
+    try:
+        transcript = Path(path).resolve(strict=True)
+        transcript.relative_to(allowed.resolve())
+        with transcript.open("rb") as file:
+            # The main transcript can be large; its tail is enough.
+            file.seek(max(0, file.seek(0, os.SEEK_END) - tail_bytes))
+            lines = file.read().decode("utf-8", errors="replace").splitlines()
+    except (OSError, ValueError):
+        return None
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        message = entry.get("message") if isinstance(entry, dict) else None
+        if isinstance(message, dict) and message.get("role") == "assistant":
+            model = claude_model(message.get("model"))
+            if model:
+                return model
     return None
 
 
@@ -145,9 +184,61 @@ def report_from_transcript(path, max_lines=400):
     return last_text
 
 
-def handle_hook(payload):
+def codex_model(payload):
+    """Codex sends the active model slug (e.g. 'gpt-6.2-sol') in every hook."""
+    model = payload.get("model")
+    if isinstance(model, str) and model.strip() and len(model) <= 64:
+        return model.strip()
+    return None
+
+
+def codex_task_name(path, max_bytes=8 * 1024 * 1024):
+    """The task name Codex gave a subagent (e.g. 'hesap' from '/root/hesap'), or None.
+
+    A subagent's transcript starts with a copy of the lead's history, which can hold
+    messages to earlier subagents; only messages after the "newly spawned child agent"
+    note belong to this one. The task text itself is encrypted; only the name is plain.
+    Reads the local transcript file; no model call, no tokens.
+    """
+    if not isinstance(path, str):
+        return None
+    allowed = Path.home() / ".codex" / "sessions"
+    try:
+        transcript = Path(path).resolve(strict=True)
+        transcript.relative_to(allowed.resolve())
+        if transcript.stat().st_size > max_bytes:
+            return None
+        lines = transcript.read_text(encoding="utf-8", errors="replace").splitlines()
+    except (OSError, ValueError):
+        return None
+    name, own = None, False
+    for line in lines:
+        try:
+            item = json.loads(line).get("payload")
+        except (ValueError, AttributeError):
+            continue
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") == "message" and item.get("role") == "developer":
+            text = "".join(part.get("text", "") for part in item.get("content") or []
+                           if isinstance(part, dict))
+            if text.startswith("You are now a newly spawned child agent"):
+                own, name = True, None
+        elif own and item.get("type") == "agent_message":
+            recipient = item.get("recipient")
+            if isinstance(recipient, str) and recipient.strip("/"):
+                name = recipient.rstrip("/").rsplit("/", 1)[-1]
+    return name.replace("_", " ").replace("-", " ")[:60] if name else None
+
+
+def handle_hook(payload, codex=False):
+    """codex=True: the payload comes from Codex hooks (CLI or desktop app).
+
+    Codex uses the same event names as Claude Code. The lead is then Codex and its
+    subagents sit at the Codex desks.
+    """
     event = text_field(payload, "hook_event_name")
-    if event == "PreToolUse" and payload.get("tool_name") in ("Agent", "Task"):
+    if not codex and event == "PreToolUse" and payload.get("tool_name") in ("Agent", "Task"):
         tool_input = payload["tool_input"]
         model = tool_input.get("model")
         if model is not None and not isinstance(model, str):
@@ -168,13 +259,18 @@ def handle_hook(payload):
     from ofis.log_event import EVENTS_PATH, log_event, project_id
     project = project_id(payload.get("cwd") if isinstance(payload.get("cwd"), str) else None)
     session = payload.get("session_id")
-    parent = "lead-" + session[:8] if isinstance(session, str) and session else ""
+    # Codex ids are time-ordered UUIDs, so their start repeats; the tail is random.
+    short = (lambda value: value[-12:]) if codex else (lambda value: value[:8])
+    parent = "lead-" + short(session) if isinstance(session, str) and session else ""
 
     if event in ("UserPromptSubmit", "Stop"):
-        run_id = "lead-" + text_field(payload, "session_id")[:8]
+        if codex and not isinstance(payload.get("transcript_path"), str):
+            return  # Codex's own helper sessions (e.g. titles) have no transcript and never stop.
+        run_id = "lead-" + short(text_field(payload, "session_id"))
         log_event(
             run_id=run_id, project=project, agent="lead", name="Lider",
-            model=full_model(payload) or os.environ.get("PIXEL_OFIS_LEAD_MODEL") or "claude",
+            model=(codex_model(payload) or "codex") if codex else
+                  lead_model(payload) or os.environ.get("PIXEL_OFIS_LEAD_MODEL") or "claude",
             role="lead", task="Planlıyor",
             status="start" if event == "UserPromptSubmit" else "end",
         )
@@ -182,8 +278,19 @@ def handle_hook(payload):
 
     run_id = text_field(payload, "agent_id")
     # Some subagents arrive with an empty agent_type; treat them as general-purpose.
-    agent_type = text_field(payload, "agent_type", allow_empty=True) or "general-purpose"
-    if event == "SubagentStart":
+    agent_type = payload.get("agent_type")
+    if codex and not isinstance(agent_type, str):
+        agent_type = ""
+    else:
+        agent_type = text_field(payload, "agent_type", allow_empty=True)
+    agent_type = agent_type or ("alt ajan" if codex else "general-purpose")
+    if event == "SubagentStart" and codex:
+        log_event(run_id=run_id, project=project, parent=parent, status="start",
+                  agent="codex", name="Codex", model=codex_model(payload) or "codex",
+                  role=agent_role(agent_type, ""),
+                  task=codex_task_name(payload.get("transcript_path"))
+                       or ("alt ajan" if agent_type == "default" else agent_type)[:60])
+    elif event == "SubagentStart":
         try:
             pending = update_pending(agent_type=agent_type)
         except Exception:
@@ -195,10 +302,17 @@ def handle_hook(payload):
         from ofis.outputs import HOOK_OUTPUT_LIMIT, RUN_ID, save_output
 
         fields = stop_fields(EVENTS_PATH, run_id, agent_type)
+        if fields is None:
+            return
         # Prefer the exact model id from the payload, e.g. "claude-haiku-5-5".
-        fields["model"] = full_model(payload) or fields.get("model") or "claude"
+        if not codex:
+            fields["model"] = full_model(payload) or fields.get("model") or "claude"
+        elif fields.get("task") in ("alt ajan", agent_type):
+            # The name may not have been written yet when the subagent started.
+            fields["task"] = codex_task_name(payload.get("agent_transcript_path")) or fields["task"]
         message = payload.get("last_assistant_message")
-        if not isinstance(message, str) or not message.strip():
+        # Codex transcripts use another format, so only Claude's are read here.
+        if not codex and (not isinstance(message, str) or not message.strip()):
             # In the desktop app subagents report through a handback tool, so the
             # final text is missing here; read it from the subagent's own transcript.
             message = report_from_transcript(payload.get("agent_transcript_path"))
@@ -216,7 +330,8 @@ def handle_hook(payload):
 def main():
     try:
         sys.path.insert(0, str(PROJECT_DIR))
-        handle_hook(json.loads(sys.stdin.buffer.read().decode("utf-8")))
+        handle_hook(json.loads(sys.stdin.buffer.read().decode("utf-8")),
+                    codex="--codex" in sys.argv[1:])
     except BaseException as error:
         # Even error reporting must stay silent if the data directory is unavailable.
         try:

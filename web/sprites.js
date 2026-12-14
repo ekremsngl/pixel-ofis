@@ -844,6 +844,8 @@ const Cast = (() => {
   }
 
   function family(c) {
+    // A lead running in Codex (model gpt-..., or plain "codex") wears Codex's look.
+    if (c.agent === "lead" && /^(gpt-|codex)/i.test(String(c.model || ""))) return "codex";
     if (c.agent === "claude") return String(c.model).toLowerCase().match(/haiku|opus|sonnet/)?.[0] || "sonnet";
     return Object.hasOwn(people, c.agent) ? c.agent : "sonnet";
   }

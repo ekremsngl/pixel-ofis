@@ -101,7 +101,11 @@ function assign(runs){
     const doneAndFree=r.status==="done" && zone!=="lead" && !working.has(identity(r));
     occupants.push({...r,key:r.run_id,doneAndFree,x:px,y:py,seat});
   }
-  occupants.push(...idle.filter(c=>!runs.some(r=>r.agent===c.agent)).map(c=>({...c,key:"idle/"+c.agent})));
+  // When Codex leads, it sits in the glass room, so its idle desk twin stays away.
+  // Only when it actually got the lead seat; with two busy leads one waits off-screen.
+  const codexLeads=occupants.some(r=>r.agent==="lead" && Cast.family(r)==="codex");
+  occupants.push(...idle.filter(c=>!runs.some(r=>r.agent===c.agent) && !(c.agent==="codex" && codexLeads))
+    .map(c=>({...c,key:"idle/"+c.agent})));
   return {occupants,extra};
 }
 function node(tag,cls,value){
@@ -666,9 +670,11 @@ function showState(state){
   if(lastRoom!==roomKey){
     lastRoom=roomKey;
     showRoom(roomRuns);
-    const active=roomRuns.filter(r=>r.status==="working").length;
-    $("activity").textContent=active?active+" ajan çalışıyor":"Ofis molada";
-    $("activity").parentElement.classList.toggle("quiet",!active);
+    // Count only the agents the lead handed work to; the lead gets its own wording.
+    const active=runs.filter(r=>r.status==="working").length;
+    const leading=(state.lead||[]).some(r=>r.status==="working");
+    $("activity").textContent=active?active+" ajan çalışıyor":leading?"Lider çalışıyor":"Ofis molada";
+    $("activity").parentElement.classList.toggle("quiet",!active && !leading);
   }
   const key=JSON.stringify(runs.map(({duration_s,...rest})=>rest));
   if(lastRuns!==key){
