@@ -8,6 +8,8 @@ Pixel Ofis shows AI leads and subagents at work in a live pixel-art office. It r
 
 Choose day, night, automatic lighting, or the holiday scene. Set the weather manually or look up live weather for a city. The ambient sound and turntable have separate volume controls. The **TR/EN** button switches the interface language.
 
+![Pixel Ofis on a clear day](screenshots/gunduz-acik-en.png)
+
 ![Pixel Ofis in the holiday scene on a snowy night](screenshots/yilbasi-gece-en.png)
 
 ## Supported surfaces

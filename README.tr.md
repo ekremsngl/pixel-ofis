@@ -8,6 +8,8 @@ Pixel Ofis, yapay zekâ liderlerini ve alt ajanlarını çalışırken canlı bi
 
 Gündüz, gece, otomatik ışık veya yılbaşı görünümünü seçebilirsiniz. Hava durumunu elle ayarlayabilir veya bir şehrin gerçek hava durumuna bakabilirsiniz. Ortam sesi ve pikabın ses seviyeleri ayrı ayrı ayarlanabilir. **TR/EN** düğmesi arayüz dilini değiştirir.
 
+![Pixel Ofis, açık havada gündüz](screenshots/gunduz-acik-tr.png)
+
 ![Pixel Ofis, karlı yılbaşı gecesi](screenshots/yilbasi-gece-tr.png)
 
 ## Desteklenen ortamlar
