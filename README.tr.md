@@ -2,13 +2,13 @@
 
 [English](README.md)
 
-![Pixel Ofis ile Boğaz’da yağmurlu gece](screenshots/bogaz-gece.png)
+![Pixel Ofis ile Boğaz’da yağmurlu gece](screenshots/bogaz-gece-tr.png)
 
-Pixel Ofis, yapay zekâ liderlerini ve alt ajanlarını çalışırken canlı bir piksel ofiste gösterir. Yerel bir olay günlüğünü okur ve **sıfır yapay zekâ token’ı** harcar. Claude Code ve Codex, etkinliklerini hook’larla bildirebilir. Codex ve Antigravity komutlarını `ofis_run.py` ile de takip edebilirsiniz. Sarmalayıcıyla çalışan ajanlar, kendi CLI’larının hesap ve kullanım sınırlarına tabidir.
+Pixel Ofis, yapay zekâ liderlerini ve alt ajanlarını çalışırken canlı bir piksel ofiste gösterir. Yerel bir olay günlüğünü okur ve **sıfıra yakın yapay zekâ token’ı** harcar. Claude Code ve Codex, etkinliklerini hook’larla bildirebilir. Codex ve Antigravity komutlarını `ofis_run.py` ile de takip edebilirsiniz. Sarmalayıcıyla çalışan ajanlar, kendi CLI’larının hesap ve kullanım sınırlarına tabidir.
 
 Gündüz, gece, otomatik ışık veya yılbaşı görünümünü seçebilirsiniz. Hava durumunu elle ayarlayabilir veya bir şehrin gerçek hava durumuna bakabilirsiniz. Ortam sesi ve pikabın ses seviyeleri ayrı ayrı ayarlanabilir. **TR/EN** düğmesi arayüz dilini değiştirir.
 
-![Pixel Ofis, yılbaşı gece görünümü](screenshots/env-worn.png)
+![Pixel Ofis, karlı yılbaşı gecesi](screenshots/yilbasi-gece-tr.png)
 
 ## Desteklenen ortamlar
 

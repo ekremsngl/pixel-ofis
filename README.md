@@ -2,13 +2,13 @@
 
 [Türkçe](README.tr.md)
 
-![Pixel Ofis overlooking the Bosphorus on a rainy night](screenshots/bogaz-gece.png)
+![Pixel Ofis overlooking the Bosphorus on a rainy night](screenshots/bogaz-gece-en.png)
 
-Pixel Ofis shows AI leads and subagents at work in a live pixel-art office. It reads a local event log and costs **zero AI tokens**. Claude Code and Codex can report activity through hooks. You can also track Codex and Antigravity commands with `ofis_run.py`. The wrapped agents use their CLI’s usual account and usage limits.
+Pixel Ofis shows AI leads and subagents at work in a live pixel-art office. It reads a local event log and uses **near-zero AI tokens**. Claude Code and Codex can report activity through hooks. You can also track Codex and Antigravity commands with `ofis_run.py`. The wrapped agents use their CLI’s usual account and usage limits.
 
 Choose day, night, automatic lighting, or the holiday scene. Set the weather manually or look up live weather for a city. The ambient sound and turntable have separate volume controls. The **TR/EN** button switches the interface language.
 
-![Pixel Ofis in the holiday scene at night](screenshots/env-worn.png)
+![Pixel Ofis in the holiday scene on a snowy night](screenshots/yilbasi-gece-en.png)
 
 ## Supported surfaces
 
