@@ -432,7 +432,7 @@ const Art = (() => {
     const deck=box(2,2,32,23,28,5,["#95ae9c","#627d78","#4e6468"],ink,1.1)
       +line([[2,24,33],[2,2,33],[33,2,33]].map(p=>project(...p)),"#d3d9bb")+disc+arm
       +at(30,22,33.2,rect(-1,-1,3,2,"#56615f")+'<rect class="record-light" width="2" height="1" fill="#c5c69a"/>');
-    return {x,y,depth:x+y+(w+d)*size,body:`<g id="record-player" transform="scale(${size})" aria-hidden="true"><title>Pikap</title>`
+    return {x,y,depth:x+y+(w+d)*size,body:`<g id="record-player" transform="scale(${size})" aria-hidden="true"><title>${I18n.text("turntable")}</title>`
       +cabinet+deck+holiday(at(28,d+.6,22,bow(0,0,.64)))+notes+'</g>'};
   }
   function christmasTree(){

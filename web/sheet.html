@@ -1,39 +1,41 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Pixel Ofis · Karakter panosu</title>
+  <title data-i18n="sheetTitle">Pixel Ofis · Sprite sheet</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="i18n.js"></script>
   <script defer src="sprites.js"></script>
   <script defer src="sheet.js"></script>
 </head>
 <body class="sprite-sheet">
   <main>
     <header class="sheet-header">
-      <h1>Karakter panosu</h1>
-      <p>30 × 32 piksel · 2× ölçek · açık ve koyu zemin</p>
+      <button id="language-toggle" type="button" aria-label="Switch to Turkish">TR/EN</button>
+      <h1 data-i18n="sheet">Sprite sheet</h1>
+      <p id="sheet-size"></p>
     </header>
     <div class="sheet-scroll">
-      <table id="sheet" aria-label="Çalışma pozları"></table>
+      <table id="sheet" data-i18n-aria-label="workPoses"></table>
     </div>
     <div class="sheet-ambient-layout">
       <section class="sheet-section">
-        <h2>Yürüyüş ve kahve molası</h2>
+        <h2 data-i18n="walkCoffee">Walking and coffee breaks</h2>
         <div class="sheet-scroll">
-          <table id="sheet-ambient" aria-label="Yürüyüş ve kahve molası pozları"></table>
+          <table id="sheet-ambient" data-i18n-aria-label="walkCoffeePoses"></table>
         </div>
       </section>
       <section class="sheet-section">
-        <h2>Kedi</h2>
+        <h2 data-i18n="cat">Cat</h2>
         <p id="sheet-cat-size"></p>
         <div id="sheet-cat"></div>
       </section>
     </div>
     <section class="sheet-section">
-      <h2>Yılbaşı kıyafetleri</h2>
+      <h2 data-i18n="outfits">Holiday outfits</h2>
       <div class="sheet-scroll">
-        <table id="sheet-outfits" aria-label="Yılbaşı kıyafetleri ve örnekler"></table>
+        <table id="sheet-outfits" data-i18n-aria-label="outfitExamples"></table>
       </div>
     </section>
   </main>

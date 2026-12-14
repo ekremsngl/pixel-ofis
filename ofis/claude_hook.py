@@ -5,59 +5,48 @@ import time
 from pathlib import Path
 
 
-PROJECT_DIR = Path(__file__).parent.parent
-DATA_DIR = PROJECT_DIR / "data"
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ofis.locking import exclusive_lock
+from ofis.paths import DATA_DIR, EVENTS_PATH
+
 PENDING_PATH = DATA_DIR / "pending_agents.json"
 RUN_FIELDS = ("agent", "name", "model", "role", "task")
 
 
 def update_pending(*, entry=None, agent_type=None):
-    import msvcrt
-
-    DATA_DIR.mkdir(exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     # Lock a separate path so the lock stays in place when the queue is replaced.
-    with PENDING_PATH.with_suffix(".lock").open("a+b") as lock:
-        lock.seek(0)
-        for attempt in range(20):
-            try:
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-                break
-            except PermissionError:
-                if attempt == 19:
-                    raise
-                time.sleep(0.01)
+    with PENDING_PATH.with_suffix(".lock").open("a+b") as lock, exclusive_lock(lock, attempts=20):
         try:
+            previous = json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            previous = []  # A damaged queue must not break the hook forever.
+        if not isinstance(previous, list):
+            previous = []
+        previous = [item for item in previous if isinstance(item, dict)
+                    and isinstance(item.get("ts"), (int, float))
+                    and isinstance(item.get("subagent_type"), str)]
+
+        now = time.time()
+        pending = [item for item in previous if item["ts"] >= now - 600]
+        matched = None
+        if entry is not None:
+            pending.append({**entry, "ts": now})
+        elif pending:
+            index = next((i for i, item in enumerate(pending) if item["subagent_type"] == agent_type), 0)
+            matched = pending.pop(index)
+        pending = pending[-20:]
+
+        if pending != previous:
+            temp_path = PENDING_PATH.with_suffix(".json.tmp")
             try:
-                previous = json.loads(PENDING_PATH.read_text(encoding="utf-8"))
-            except (FileNotFoundError, ValueError):
-                previous = []  # A damaged queue must not break the hook forever.
-            if not isinstance(previous, list):
-                previous = []
-            previous = [item for item in previous if isinstance(item, dict)
-                        and isinstance(item.get("ts"), (int, float))
-                        and isinstance(item.get("subagent_type"), str)]
-
-            now = time.time()
-            pending = [item for item in previous if item["ts"] >= now - 600]
-            matched = None
-            if entry is not None:
-                pending.append({**entry, "ts": now})
-            elif pending:
-                index = next((i for i, item in enumerate(pending)
-                              if item["subagent_type"] == agent_type), 0)
-                matched = pending.pop(index)
-            pending = pending[-20:]
-
-            if pending != previous:
-                temp_path = PENDING_PATH.with_suffix(".json.tmp")
-                try:
-                    temp_path.write_text(json.dumps(pending, ensure_ascii=False), encoding="utf-8")
-                    os.replace(temp_path, PENDING_PATH)
-                finally:
-                    temp_path.unlink(missing_ok=True)
-            return matched
-        finally:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+                temp_path.write_text(json.dumps(pending, ensure_ascii=False), encoding="utf-8")
+                os.replace(temp_path, PENDING_PATH)
+            finally:
+                temp_path.unlink(missing_ok=True)
+        return matched
 
 
 def agent_role(agent_type, description):
@@ -256,7 +245,7 @@ def handle_hook(payload, codex=False):
     if event not in ("SubagentStart", "SubagentStop", "UserPromptSubmit", "Stop"):
         return
 
-    from ofis.log_event import EVENTS_PATH, log_event, project_id
+    from ofis.log_event import log_event, project_id
     project = project_id(payload.get("cwd") if isinstance(payload.get("cwd"), str) else None)
     session = payload.get("session_id")
     # Codex ids are time-ordered UUIDs, so their start repeats; the tail is random.
@@ -329,13 +318,12 @@ def handle_hook(payload, codex=False):
 
 def main():
     try:
-        sys.path.insert(0, str(PROJECT_DIR))
         handle_hook(json.loads(sys.stdin.buffer.read().decode("utf-8")),
                     codex="--codex" in sys.argv[1:])
     except BaseException as error:
         # Even error reporting must stay silent if the data directory is unavailable.
         try:
-            DATA_DIR.mkdir(exist_ok=True)
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
             message = " ".join(str(error).splitlines())[:300]
             with (DATA_DIR / "hook_errors.log").open("a", encoding="utf-8") as log:
                 log.write(f"{type(error).__name__}: {message}\n")

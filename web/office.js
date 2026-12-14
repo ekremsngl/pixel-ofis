@@ -1,13 +1,12 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const roles = {lead:"Lider", researcher:"Araştırmacı", implementer:"Geliştirici", reviewer:"İnceleyen", tester:"Testçi"};
-const statuses = {working:"Çalışıyor", done:"Bitti", error:"Hata", stopped:"Durduruldu"};
-const events = {start:"başladı", end:"bitirdi", error:"hata aldı", stopped:"durduruldu"};
 const symbols = {error:"!", done:"✓", stopped:"z"};
 const params = new URLSearchParams(location.search);
 const mock = params.get("mock") === "1";
-const clock = new Intl.DateTimeFormat("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const makeClock = () => new Intl.DateTimeFormat(I18n.language === "tr" ? "tr-TR" : "en-GB",
+  {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+let clock = makeClock();
 const stations = {
   lead:[{x:25,y:264}],
   library:[{x:338,y:50},{x:286,y:69}],
@@ -23,29 +22,29 @@ const avatarColors={lead:"#e3ede3",codex:"#deeaec",antigravity:"#f3e7d5",haiku:"
 let labels=[], lastRoom="", lastRuns="", lastEvents="", timeCells=[];
 const mockOutputs = {
   "ornek-2":{
-    text:"Görsel karşılaştırmada bir fark bulundu.\nİncelenen sprite sayfası aşağıda.",
+    textKey:"demoImage",
     // Sample files live inside web/ so they open both from file:// and from the server.
     files:[{name:"sheet.png",kind:"image",url:"mock/sheet.png"}]
   },
   "ornek-5":{
-    text:"Toplantı notlarını düzenledim.\n\n• Kararları konuya göre grupladım.\n• Açık soruları listenin sonuna taşıdım.",
+    textKey:"demoMeeting",
     files:[]
   },
   "ornek-6":{
-    text:"Örnek çalıştırma komutları README.md dosyasında.",
-    files:[{name:"README.md",kind:"file",url:"mock/README.txt"}]
+    textKey:"demoReadme",
+    files:[{name:"README.md",kind:"file",url:"mock/README.en.txt",urlTR:"mock/README.txt"}]
   }
 };
 function sample(){
   const now=Date.parse("2026-12-12T10:42:30+03:00");
   const specs=[
-    ["lead","Claude","claude-opus-5-5","lead","Görevleri dağıt","working",194],
-    ["codex","Codex","gpt-6.2-sol","implementer","Arayüzü geliştir","working",155],
-    ["codex","Codex II","gpt-6.2-sol","tester","Testleri çalıştır","error",99],
-    ["antigravity","Antigravity","gemini-4-hydrogen-medium","researcher","Kaynakları tara","working",128],
-    ["claude","Stajyer","claude-sonnet-5-5","reviewer","Kodu gözden geçir","working",93],
-    ["claude","Stajyer","claude-haiku-5-5","implementer","Notları düzenle","done",72],
-    ["claude","Stajyer","claude-opus-5-5","tester","Çıktıyı doğrula","stopped",87]
+    ["lead","Claude","claude-opus-5-5","lead","demoPlan","working",194],
+    ["codex","Codex","gpt-6.2-sol","implementer","demoBuild","working",155],
+    ["codex","Codex II","gpt-6.2-sol","tester","demoTest","error",99],
+    ["antigravity","Antigravity","gemini-4-hydrogen-medium","researcher","demoSources","working",128],
+    ["claude","intern","claude-sonnet-5-5","reviewer","demoReview","working",93],
+    ["claude","intern","claude-haiku-5-5","implementer","demoNotes","done",72],
+    ["claude","intern","claude-opus-5-5","tester","demoVerify","stopped",87]
   ];
   const iso=ms=>new Date(ms).toISOString();
   const recent=[];
@@ -121,7 +120,7 @@ function iconView(c){
   return avatar;
 }
 function badge(status){
-  return node("span","status "+status,statuses[status]||status);
+  return node("span","status "+status,I18n.text("status."+status)||status);
 }
 const personShadow=Art.ellipse(0,0,11,3,"#67586a38");
 function character(c, scale) {
@@ -157,10 +156,10 @@ function showExtras(extra){
     const card=node("div","extra");
     card.innerHTML='<svg viewBox="-75 -55 150 105" aria-hidden="true">'+extraScene(c)+'</svg>';
     const working=c.status==="working";
-    const callout=node("span",working?"extra-talk":"extra-symbol "+c.status,working?c.task:symbols[c.status]);
+    const callout=node("span",working?"extra-talk":"extra-symbol "+c.status,working?taskText(c):symbols[c.status]);
     card.prepend(callout);
     card.append(node("b","",prettyModel(c.model)));
-    if(!working)card.append(node("p","",c.task));
+    if(!working)card.append(node("p","",taskText(c)));
     card.append(badge(c.status));
     return card;
   }));
@@ -287,7 +286,7 @@ function drawRoom(){
     el.className=speech?"bubble":"signal "+c.status;
     if(speech)el.replaceChildren(node("span","",label||taskLabel(c)));
     else el.textContent=symbols[c.status];
-    el.title=label||c.task;
+    el.title=label||(speech?taskText(c):I18n.text("status."+c.status))||"";
     changed=true;
   }
   if(changed)measureLabels();
@@ -351,9 +350,14 @@ function measureLabels(){
   layoutLabels();
 }
 
-const activities={test:"Test komutu",edit:"Dosya değişikliği",search:"Web araması",command:"Terminal",tool:"Araç çağrısı"};
+function taskText(c){
+  if(mock)return I18n.text(c.task)||c.task;
+  if(c.agent==="lead" && c.task==="Planlıyor")return I18n.text("planning");
+  if(c.agent==="codex" && c.task==="alt ajan")return I18n.text("subagent");
+  return c.task;
+}
 function taskLabel(c){
-  return activities[c.activity] ? activities[c.activity]+" · "+c.task : c.task;
+  return [I18n.text("activity."+c.activity),taskText(c)].filter(Boolean).join(" · ");
 }
 function makeLabels(){
   const host=$("labels");
@@ -382,8 +386,8 @@ function makeLabels(){
     if(c.status || c.agent==="lead"){
       const speech=c.status==="working";
       callout=node("span",speech?"bubble":"signal "+c.status);
-      if(speech){callout.append(node("span","",taskLabel(c)));callout.title=c.task;}
-      else {callout.textContent=symbols[c.status];callout.title=statuses[c.status];}
+      if(speech){callout.append(node("span","",taskLabel(c)));callout.title=taskText(c);}
+      else {callout.textContent=symbols[c.status];callout.title=I18n.text("status."+c.status)||"";}
       callout.hidden=!c.status;
       host.append(callout);
     }
@@ -557,18 +561,25 @@ lightbox.addEventListener("close",()=>{
   activeThumbnail=undefined;
 });
 
-function renderOutput(panel,runId,{text,files}){
-  const content=node("pre","output-text",text||"Bu çalıştırmanın çıktısı boş.");
+function renderOutput(panel,runId,{text,textKey,files}){
+  const content=node("pre","output-text");
+  const translate = [() => {
+    let value = I18n.text(textKey)||text||I18n.text("outputEmpty");
+    if(value.startsWith("=== Cevap ===\n") && value.includes("\n=== Tam çıktı ===\n")){
+      value = value.replace("=== Cevap ===", I18n.text("outputAnswer"))
+        .replace("\n=== Tam çıktı ===\n", "\n"+I18n.text("outputFull")+"\n");
+    }
+    content.textContent = value;
+  }];
   content.tabIndex=0;
   panel.replaceChildren(content);
-  if(!files.length)return;
   const attachments=node("div","output-files");
   files.forEach((file,i)=>{
     const url=mock?file.url:"/api/file?run="+encodeURIComponent(runId)+"&i="+i;
     if(file.kind==="image"){
       const button=node("button","output-thumbnail");
       button.type="button";
-      button.setAttribute("aria-label","Görseli aç: "+file.name);
+      translate.push(() => button.setAttribute("aria-label",I18n.text("openImage",{name:file.name})));
       const image=node("img");
       image.src=url;
       image.alt=file.name;
@@ -577,13 +588,14 @@ function renderOutput(panel,runId,{text,files}){
       attachments.append(button);
     }else{
       const link=node("a","",file.name);
-      link.href=url;
+      translate.push(() => { link.href=I18n.language==="tr" && file.urlTR ? file.urlTR : url; });
       link.target="_blank";
       link.rel="noopener";
       attachments.append(link);
     }
   });
-  panel.append(attachments);
+  if(files.length)panel.append(attachments);
+  return () => translate.forEach(update => update());
 }
 
 function recentRow(runId){
@@ -600,6 +612,7 @@ function recentRow(runId){
   tools.append(toggle,time);
   li.append(dot,body,tools,panel);
   let loading=false, loaded=false;
+  let translateOutput = () => {};
   toggle.addEventListener("click",async()=>{
     const open=panel.hidden;
     panel.hidden=!open;
@@ -607,17 +620,19 @@ function recentRow(runId){
     toggle.setAttribute("aria-expanded",String(open));
     if(!open || loaded || loading)return;
     loading=true;
-    panel.textContent="Çıktı yükleniyor…";
+    translateOutput=()=>{panel.textContent=I18n.text("outputLoading");};
+    translateOutput();
     try{
-      renderOutput(panel,runId,await loadOutput(runId));
+      translateOutput=renderOutput(panel,runId,await loadOutput(runId));
       loaded=true;
     }catch{
-      panel.textContent="Çıktı yüklenemedi.";
+      translateOutput=()=>{panel.textContent=I18n.text("outputError");};
     }finally{
       loading=false;
+      translateOutput();
     }
   });
-  return {li,dot,name,status,task,time,toggle};
+  return {li,dot,name,status,task,time,toggle,translate:()=>translateOutput()};
 }
 
 function showRecent(items){
@@ -631,17 +646,19 @@ function showRecent(items){
     visible.add(key);
     if(!recentRows.has(key))recentRows.set(key,recentRow(e.run_id));
     const row=recentRows.get(key);
-    const name=recentName(e), task=e.task+(e.detail?" ("+e.detail+")":"");
+    const name=recentName(e), task=taskText(e)+(e.detail?" ("+e.detail+")":"");
     if(row.name.textContent!==name)row.name.textContent=name;
-    if(row.status.data!==" · "+events[e.status])row.status.data=" · "+events[e.status];
+    const status=" · "+(I18n.text("event."+e.status)||e.status);
+    if(row.status.data!==status)row.status.data=status;
     if(row.task.textContent!==task)row.task.textContent=task;
     if(row.time.dateTime!==e.ts){
       row.time.dateTime=e.ts;
-      row.time.textContent=clock.format(new Date(e.ts));
     }
+    const timestamp=clock.format(new Date(e.ts));
+    if(row.time.textContent!==timestamp)row.time.textContent=timestamp;
     row.dot.className="event-dot "+e.status;
     row.toggle.hidden=!e.output;
-    row.toggle.setAttribute("aria-label",name+" çıktısı — "+e.task);
+    row.toggle.setAttribute("aria-label",I18n.text("outputLabel",{name,task:taskText(e)}));
     order.push(row.li);
   }
   for(const [key,row] of recentRows){
@@ -658,7 +675,9 @@ function showRecent(items){
   $("empty-recent").hidden=Boolean(order.length);
 }
 
+let currentState;
 function showState(state){
+  currentState=state;
   // During a server upgrade the old API still exposes metadata on recent events.
   const runs=state.runs.map(r=>{
     if(r.project)return r;
@@ -673,7 +692,8 @@ function showState(state){
     // Count only the agents the lead handed work to; the lead gets its own wording.
     const active=runs.filter(r=>r.status==="working").length;
     const leading=(state.lead||[]).some(r=>r.status==="working");
-    $("activity").textContent=active?active+" ajan çalışıyor":leading?"Lider çalışıyor":"Ofis molada";
+    const activity=active?(active===1?"agentWorking":"agentsWorking"):leading?"leadWorking":"officeIdle";
+    $("activity").textContent=I18n.text(activity,{count:active});
     $("activity").parentElement.classList.toggle("quiet",!active && !leading);
   }
   const key=JSON.stringify(runs.map(({duration_s,...rest})=>rest));
@@ -682,10 +702,13 @@ function showState(state){
     timeCells=[];
     $("runs").replaceChildren(...runs.map(r=>{
       const row=node("tr"),ident=node("div","agent-cell"),name=node("div");
-      name.append(node("span","agent-name",r.name),node("span","sub",prettyModel(r.model)));
+      const displayName=mock && r.name==="intern"?I18n.text("intern"):r.name;
+      name.append(node("span","agent-name",displayName),node("span","sub",prettyModel(r.model)));
       ident.append(iconView(r),name);
       row.insertCell().append(ident);
-      row.insertCell().append(node("span","",r.task),node("span","sub",[roles[r.role]||r.role,activities[r.activity]].filter(Boolean).join(" · ")));
+      const role=I18n.text("role."+r.role)||r.role;
+      const activity=I18n.text("activity."+r.activity);
+      row.insertCell().append(node("span","",taskText(r)),node("span","sub",[role,activity].filter(Boolean).join(" · ")));
       timeCells.push(row.insertCell());
       row.insertCell().append(badge(r.status));
       return row;
@@ -703,8 +726,10 @@ function showState(state){
     showRecent(state.recent);
   }
 }
-function connection(kind,label){
-  $("connection").textContent=label;$("connection").className="connection "+kind;
+let connectionKind="connecting";
+function connection(kind){
+  connectionKind=kind;
+  $("connection").textContent=I18n.text(kind);$("connection").className="connection "+kind;
 }
 let pending=false;
 async function poll(){
@@ -715,8 +740,8 @@ async function poll(){
     const res=await fetch("/api/state",{cache:"no-store",signal:controller.signal});
     if(!res.ok)throw new Error(String(res.status));
     showState(await res.json());
-    connection("online","Canlı bağlantı");
-  }catch{connection("offline","Bağlantı yok");}
+    connection("online");
+  }catch{connection("offline");}
   finally{clearTimeout(timer);pending=false;}
 }
 $("toggle-talk").addEventListener("click",()=>{
@@ -728,9 +753,21 @@ $("expand").addEventListener("click",async()=>{
   if(document.fullscreenElement)await document.exitFullscreen();
   else await $("stage").requestFullscreen();
 });
-document.addEventListener("fullscreenchange",()=>{
-  const label=document.fullscreenElement?"Tam ekrandan çık":"Tam ekran";
+function labelFullscreen(){
+  const label=I18n.text(document.fullscreenElement?"exitFullscreen":"fullscreen");
   $("expand").setAttribute("aria-label",label);$("expand").title=label;
+}
+document.addEventListener("fullscreenchange",labelFullscreen);
+labelFullscreen();
+connection(connectionKind);
+I18n.onChange(()=>{
+  clock=makeClock();
+  $("record-player").querySelector("title").textContent=I18n.text("turntable");
+  connection(connectionKind);
+  labelFullscreen();
+  lastRoom=lastRuns=lastEvents="";
+  if(currentState)showState(currentState);
+  for(const row of recentRows.values())row.translate();
 });
 new ResizeObserver(()=>{
   measureLabels();
@@ -787,7 +824,7 @@ if(mock){
     rehearse();
     setInterval(rehearse,39000);
   }
-  connection("mock","Örnek veri");
+  connection("mock");
   if(params.get("open")==="1")$("recent").querySelector(".event-toggle")?.click();
 }
 else {showState({runs:[],recent:[]});poll();setInterval(poll,1000);}

@@ -84,15 +84,13 @@ const Environment = (() => {
     selected = item;
     for (const [key, button] of buttons) button.setAttribute("aria-pressed", String(key === item));
   }
-  for (const [id, item] of Object.entries(Cast.items)) {
+  for (const id of Object.keys(Cast.items)) {
     const button = document.createElement("button");
     button.type = "button";
-    button.title = item.name;
     button.dataset.item = id;
     button.setAttribute("aria-pressed","false");
     const icon = new Image();
     icon.src = Cast.itemIcon(id);
-    icon.alt = item.name;
     button.append(icon);
     buttons.set(id, button);
     items.append(button);
@@ -100,6 +98,13 @@ const Environment = (() => {
       if (e.detail === 0) choose(selected === id ? null : id);
     });
   }
+  function nameItems() {
+    for (const [id, button] of buttons) {
+      button.title = button.firstChild.alt = I18n.text("item."+id);
+    }
+  }
+  nameItems();
+  I18n.onChange(nameItems);
 
   // Look through labels and furniture to find the frontmost sprite under the pointer.
   function wearerAt(e) {

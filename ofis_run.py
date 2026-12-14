@@ -1,17 +1,19 @@
 import argparse
 import json
+import os
 import re
 import time
 import shutil
 import signal
 import subprocess
 import sys
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from tempfile import TemporaryFile
 from uuid import uuid4
 
 from ofis.log_event import AGENTS, add_run_arguments, log_event
-from ofis.outputs import OUTPUTS_DIR, save_output
+from ofis.outputs import save_output
+from ofis.paths import OUTPUTS_DIR
 
 
 def write_capture(capture, output, agent):
@@ -72,6 +74,60 @@ class Activity:
                     self.last, self.kind = now, kind
 
 
+@contextmanager
+def posix_child(command):
+    parent_group = os.getpgrp()
+    terminal = sys.stdin.fileno()
+    foreground = False
+    with suppress(OSError):
+        foreground = os.tcgetpgrp(terminal) == parent_group
+
+    child = None
+    pending = []
+
+    def forward(signum, _frame):
+        if child is None:
+            pending.append(signum)
+        else:
+            with suppress(ProcessLookupError):
+                os.killpg(child.pid, signum)
+
+    watched = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+    previous = {signum: signal.signal(signum, forward) for signum in watched}
+    try:
+        with subprocess.Popen(command, stdout=subprocess.PIPE, process_group=0) as process:
+            child = process
+            for signum in pending:
+                forward(signum, None)
+            previous_ttou = None
+            try:
+                if foreground:
+                    # The child must own the terminal to read inherited interactive stdin.
+                    # Keep the wrapper's stdout usable even when the terminal has TOSTOP set.
+                    previous_ttou = signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+                    try:
+                        os.tcsetpgrp(terminal, child.pid)
+                    except OSError:
+                        if child.poll() is None:
+                            raise
+                    else:
+                        forward(signal.SIGCONT, None)  # Resume any read stopped before handoff.
+                yield child
+            except BaseException:
+                forward(signal.SIGKILL, None)
+                raise
+            finally:
+                if previous_ttou is not None:
+                    try:
+                        with suppress(OSError):
+                            os.tcsetpgrp(terminal, parent_group)
+                    finally:
+                        signal.signal(signal.SIGTTOU, previous_ttou)
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+
+
 def run_command(command, fields):
     activity = Activity(fields) if fields["agent"] == "codex" and "--json" in command else None
     capture = None
@@ -80,7 +136,8 @@ def run_command(command, fields):
     capture_ok = capture is not None
     try:
         # Only stdout is piped. The child inherits stdin and stderr.
-        with subprocess.Popen(command, stdout=subprocess.PIPE) as child:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE) if os.name == "nt" else posix_child(command)
+        with process as child:
             while chunk := child.stdout.read1(65536):
                 sys.stdout.buffer.write(chunk)
                 sys.stdout.buffer.flush()
@@ -122,7 +179,8 @@ def main():
     log_event(**fields, status="start")
     # Ctrl+C reaches the agent too. Ignore it here so the agent can handle it itself
     # (subprocess.run would kill it after a quarter of a second).
-    old_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    if os.name == "nt":
+        old_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
         # which() finds codex.cmd when the user typed just "codex".
         code = run_command([shutil.which(command[1]) or command[1], *command[2:]], fields)
@@ -131,9 +189,13 @@ def main():
         print(f"Komut başlatılamadı: {error}", file=sys.stderr)
         return 127 if isinstance(error, FileNotFoundError) else 1
     finally:
-        signal.signal(signal.SIGINT, old_handler)
+        if os.name == "nt":
+            signal.signal(signal.SIGINT, old_handler)
 
-    if code in (130, 0xC000013A, -1073741510):  # Ended by Ctrl+C
+    if os.name != "nt" and code < 0:
+        code = 128 - code  # Shell convention for a process terminated by a signal.
+    stopped_codes = (130, 0xC000013A, -1073741510) if os.name == "nt" else (129, 130, 143)
+    if code in stopped_codes:
         log_event(**fields, status="stopped")
         return code
 

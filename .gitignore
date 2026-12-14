@@ -1,5 +1,6 @@
 # Local agent activity and outputs (personal, never published)
 data/
+/config.json
 
 # Python cache
 __pycache__/

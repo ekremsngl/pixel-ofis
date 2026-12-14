@@ -10,11 +10,13 @@ from itertools import islice
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from ofis.log_event import EVENTS_PATH, local_now, valid_fields
-from ofis.outputs import OUTPUTS_DIR, RUN_ID
+from ofis.config import load_config
+from ofis.log_event import local_now, valid_fields
+from ofis.outputs import RUN_ID
+from ofis.paths import EVENTS_PATH, OUTPUTS_DIR, PROJECT_DIR
 
 
-WEB_DIR = Path(__file__).resolve().parent / "web"
+WEB_DIR = PROJECT_DIR / "web"
 # Only files under the current user's home folder can be served.
 FILE_ROOT = Path.home().resolve()
 RUN_STATUS = {"start": "working", "end": "done", "error": "error", "stopped": "stopped"}
@@ -23,7 +25,9 @@ IMAGE_TYPES = {
     ".gif": "image/gif", ".webp": "image/webp",
 }
 WINDOWS_PATH = re.compile(r'(?<![\w/\\])(?=([A-Za-z]:[\\/][^<>:"|?*\x00-\x1f\x60]+))')
-PATH_END = re.compile(r"[\s)\]},;'»”]|[.]+(?=\s|$)")
+POSIX_PATH = re.compile(r"(?<![\w/])(?=(" + re.escape(str(FILE_ROOT).rstrip("/"))
+                        + r"/[^<>\x00-\x1f\x60]+))")
+PATH_END = re.compile(r"[\s)\]},;'\"»”]|[.]+(?=\s|$)")
 
 
 def reverse_lines(path):
@@ -149,7 +153,8 @@ def read_output(run_id):
         raise FileNotFoundError(path)
     text = path.read_text(encoding="utf-8", errors="replace")
     files, seen = [], set()
-    for match in WINDOWS_PATH.finditer(text):
+    path_pattern = WINDOWS_PATH if os.name == "nt" else POSIX_PATH
+    for match in path_pattern.finditer(text):
         if (file := mentioned_file(match[1])) is not None and file not in seen:
             seen.add(file)
             files.append({"path": str(file), "name": file.name,
@@ -163,11 +168,14 @@ class OfficeHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         # Refuse foreign Host names so a web page cannot reach us through DNS rebinding.
-        if self.headers.get("Host", "").rpartition(":")[0] not in ("127.0.0.1", "localhost"):
+        if self.headers.get("Host", "").partition(":")[0] not in ("127.0.0.1", "localhost"):
             return self.send_error(403)
         path, _, query = self.path.partition("?")
         if path == "/api/state":
             return self.send_json(get_state())
+        if path == "/api/config":
+            config = load_config()
+            return self.send_json({key: config[key] for key in ("weather_city", "language")})
         if path.startswith("/api/output/"):
             run_id = path.removeprefix("/api/output/")
             if not RUN_ID.fullmatch(run_id):
@@ -229,11 +237,22 @@ class OfficeHandler(SimpleHTTPRequestHandler):
         pass
 
 
+class OfficeServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second server bind a busy port without error;
+    # connections then go to whichever one Windows picks. Fail loudly instead.
+    allow_reuse_address = os.name != "nt"
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Pixel Ofis'i bu bilgisayarda aç.")
-    parser.add_argument("--port", type=int, default=8765)
+    parser = argparse.ArgumentParser(description="Serve Pixel Ofis on this computer.")
+    parser.add_argument("--port", type=int, default=load_config()["port"])
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), OfficeHandler) as server:
+    try:
+        server = OfficeServer(("127.0.0.1", args.port), OfficeHandler)
+    except OSError as error:
+        raise SystemExit(f"Port {args.port} is already in use (is Pixel Ofis already running?). "
+                         f"Close the other server or use --port. ({error.strerror or error})")
+    with server:
         print(f"Pixel Ofis: http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

@@ -18,7 +18,7 @@ const Cast = (() => {
   // Each letter paints one pixel. Dots leave the layer below visible.
   const people = {
     lead: {
-      name: "Claude · Lider", headX: 8, headY: 2,
+      name: "Claude", headX: 8, headY: 2,
       head: [
         ".....#######...",
         "...##HHHHhhh#..",
@@ -260,7 +260,7 @@ const Cast = (() => {
     A:"#ffcb70", a:"#b96939"
   };
   const items = {
-    "santa-hat": {name:"Noel şapkası", slot:"head", rows:[
+    "santa-hat": {slot:"head", rows:[
       "........######.......",
       "......##RRRRrr##.....",
       ".....#RRRrrrrrrr#....",
@@ -273,7 +273,7 @@ const Cast = (() => {
       "#WWWWWWWWWWwwww###...",
       ".##############......"
     ]},
-    antlers: {name:"Geyik boynuzları", slot:"head", rows:[
+    antlers: {slot:"head", rows:[
       "...##...........##...",
       "..#Aa#.........#Aa#..",
       "###Aa#.##...##.#Aa###",
@@ -286,7 +286,7 @@ const Cast = (() => {
       "....#Rr######DrD#....",
       "....###......###....."
     ]},
-    sweater: {name:"Yılbaşı kazağı", slot:"body", rows:[
+    sweater: {slot:"body", rows:[
       "....####...####....",
       "...#RRrr###rrrD#...",
       "..#RRRrrrrrrrrDD#..",
@@ -300,7 +300,7 @@ const Cast = (() => {
       "....#DDDDDDDDD#....",
       ".....#########....."
     ]},
-    scarf: {name:"Atkı", slot:"neck", rows:[
+    scarf: {slot:"neck", rows:[
       ".###########.",
       "#GGGGWGGGWWG#",
       "#ggggwgggwwg#",
@@ -456,13 +456,8 @@ const Cast = (() => {
     ]]]
   };
 
-  const poses = {
-    idle: "Ayakta", typingA: "Yazıyor · 1", typingB: "Yazıyor · 2",
-    reading: "Okuyor", review: "İnceliyor", pointing: "Tahtayı gösteriyor", thumbs: "Başparmak"
-  };
-  const ambientPoses = {
-    walkA:"Adım · 1", walkB:"Adım · 2", walkC:"Adım · 3", mug:"Kupayla", sip:"Yudumluyor"
-  };
+  const poses = ["idle", "typingA", "typingB", "reading", "review", "pointing", "thumbs"];
+  const ambientPoses = ["walkA", "walkB", "walkC", "mug", "sip"];
   const cache = new Map();
 
   function stamp(context, colors, [left, top, rows]) {
@@ -771,10 +766,6 @@ const Cast = (() => {
     [-1, ["..#SS#", ".#SS#.", "#SS#..", "####.."]],
     [0, ["#SS#", "#SS#", "#SS#", "####"]]
   ];
-  const catNames = {
-    sleep:"Uyku", sleepB:"Nefes", stretch:"Esneme", sit:"Oturma",
-    groom:"Temizlik", flick:"Kuyruk", circle:"Dönüş", curl:"Kıvrılma"
-  };
 
   function catWalk(context, view, step, circling) {
     const paint = layer => stamp(context, tabby, layer);
@@ -884,5 +875,5 @@ const Cast = (() => {
     return `<g class="pixel-scale" data-wearer="cat">${image(frame, -catSize[0]/2, 1-frame.canvas.height)}</g>`;
   }
 
-  return {person, family, identity, headHeight, poseFor, cat, catFrame, catSize, frame, people, poses, ambientPoses, catNames, items, itemIcon};
+  return {person, family, identity, headHeight, poseFor, cat, catFrame, catSize, frame, people, poses, ambientPoses, items, itemIcon};
 })();

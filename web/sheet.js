@@ -17,10 +17,18 @@ function compare(bitmap, host, compact = false) {
   host.append(swatch(bitmap, "light", compact), swatch(bitmap, "dark", compact));
 }
 
-function heading(row, title, scope) {
+const translations = [];
+function localize(element, resolve, attribute) {
+  translations.push(() => {
+    if (attribute) element.setAttribute(attribute, resolve());
+    else element.textContent = resolve();
+  });
+}
+
+function heading(row, key, scope) {
   const cell = document.createElement("th");
   cell.scope = scope;
-  cell.textContent = title;
+  localize(cell, () => I18n.text(key) || key);
   row.append(cell);
 }
 
@@ -35,12 +43,12 @@ function peopleTable(id, poses) {
   const table = document.getElementById(id);
   const titles = table.createTHead().insertRow();
   const body = table.createTBody();
-  heading(titles, "Karakter", "col");
-  for (const title of Object.values(poses)) heading(titles, title, "col");
+  heading(titles, "character", "col");
+  for (const pose of poses) heading(titles, "pose."+pose, "col");
   for (const [type, person] of Object.entries(Cast.people)) {
     const row = body.insertRow();
-    heading(row, person.name, "row");
-    for (const pose of Object.keys(poses)) {
+    heading(row, type === "lead" ? "claudeLead" : person.name, "row");
+    for (const pose of poses) {
       row.insertCell().append(pairOf(Cast.frame(type, pose).canvas));
     }
   }
@@ -49,10 +57,12 @@ function peopleTable(id, poses) {
 peopleTable("sheet", Cast.poses);
 peopleTable("sheet-ambient", Cast.ambientPoses);
 const cats = document.getElementById("sheet-cat");
-document.getElementById("sheet-cat-size").textContent = Cast.catSize.join(" × ") + " piksel · 2× ölçek";
+localize(document.getElementById("sheet-size"), () =>
+  I18n.text("pixels", {size:"30 × 32"}) + " · " + I18n.text("backgrounds"));
+localize(document.getElementById("sheet-cat-size"), () => I18n.text("pixels", {size:Cast.catSize.join(" × ")}));
 const catPoses = document.createElement("div");
 catPoses.className = "sheet-cat-poses";
-const catViews = {front:"Ön", side:"Yan", back:"Arka"};
+const catViews = ["front", "side", "back"];
 const samples = [
   ["sleep"], ["sleepB"], ["stretch"], ["curl"],
   ["sit", "front"], ["sit", "side"], ["sit", "back"], ["flick"],
@@ -61,21 +71,22 @@ const samples = [
 samples.forEach(([pose, facing], i) => {
   const sample = document.createElement("figure");
   const caption = document.createElement("figcaption");
-  const name = pose.startsWith("circle") ? Cast.catNames.circle : Cast.catNames[pose];
-  caption.textContent = facing ? (pose === "sit" ? "Otur" : name) + " · " + catViews[facing] : name;
+  const key = "cat."+(pose.startsWith("circle") ? "circle" : pose);
+  localize(caption, () => [I18n.text(key), I18n.text(facing)].filter(Boolean).join(" · "));
   sample.append(swatch(Cast.catFrame(pose, facing).canvas, i % 2 ? "dark" : "light", true), caption);
   catPoses.append(sample);
 });
 cats.append(catPoses);
 
-for (const [facing, name] of Object.entries(catViews)) {
+for (const facing of catViews) {
   for (const facesRight of [true, false]) {
     const row = document.createElement("div");
     row.className = "sheet-cat-walk";
     const label = document.createElement("span");
-    label.textContent = name + (facesRight ? " · sağ" : " · sol");
+    const view = () => I18n.text(facing) + " · " + I18n.text(facesRight ? "right" : "left");
+    localize(label, view);
     row.setAttribute("role", "img");
-    row.setAttribute("aria-label", label.textContent + " · dört adım");
+    localize(row, () => view() + " · " + I18n.text("fourSteps"), "aria-label");
     row.append(label);
     for (let step = 0; step < 4; step++) {
       const frame = Cast.catFrame("walk" + step, facing, facesRight);
@@ -92,13 +103,13 @@ const examples = [
   ["lead","pointing"], ["codex","typingA"], ["antigravity","idle"],
   ["haiku","walkA"], ["sonnet","mug"], ["opus","sip"]
 ];
-heading(holidayTitles,"Kıyafet","col");
-for (const [type] of examples) heading(holidayTitles,Cast.people[type].name,"col");
-heading(holidayTitles,"Saruman · Şapka","col");
+heading(holidayTitles,"outfit","col");
+for (const [type] of examples) heading(holidayTitles,type === "lead" ? "claudeLead" : Cast.people[type].name,"col");
+heading(holidayTitles,"catHat","col");
 const catSamples = [["sleep","side"],["walk0","front"],["sit","side"],["stretch","side"]];
 Object.entries(Cast.items).forEach(([id,item],i) => {
   const row = holidayBody.insertRow();
-  heading(row,item.name,"row");
+  heading(row,"item."+id,"row");
   for (const [type,pose] of examples) {
     const frame = Cast.frame(type,pose,{[item.slot]:id});
     row.insertCell().append(pairOf(frame.canvas));
@@ -106,3 +117,7 @@ Object.entries(Cast.items).forEach(([id,item],i) => {
   const [pose,facing] = catSamples[i];
   row.insertCell().append(pairOf(Cast.catFrame(pose,facing,true,true).canvas));
 });
+
+function translateSheet() { translations.forEach(update => update()); }
+translateSheet();
+I18n.onChange(translateSheet);

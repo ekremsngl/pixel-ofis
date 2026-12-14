@@ -4,13 +4,13 @@ const Music = (() => {
   // Each row is [bass chord, melody]. Durations are eighth-note units; "-" rests.
   // The traditional and classical themes have new bass lines and drum patterns.
   const christmas = [
-    {id:"jingle", title:"Jingle Bells", bpm:112, meter:8, passes:3, bars:[
+    {id:"jingle", bpm:112, meter:8, passes:3, bars:[
       ["C","E4 E4 E4:2 E4 E4 E4:2"], ["C","E4 G4 C4:1.5 D4:.5 E4:4"],
       ["F","F4 F4 F4:1.5 F4:.5 F4 E4 E4:2"], ["G","E4 D4 D4 E4 D4:2 G4:2"],
       ["C","E4 E4 E4:2 E4 E4 E4:2"], ["C","E4 G4 C4:1.5 D4:.5 E4:4"],
       ["F","F4 F4 F4:1.5 F4:.5 F4 E4 E4:2"], ["G","G4 G4 F4 D4 C4:4"]
     ]},
-    {id:"silent", title:"Silent Night", bpm:64, meter:6, passes:2, soft:true, bars:[
+    {id:"silent", bpm:64, meter:6, passes:2, soft:true, bars:[
       ["C","G4:1.5 A4:.5 G4 E4:3"], ["C","G4:1.5 A4:.5 G4 E4:3"],
       ["G","D5:2 D5:2 B4:2"], ["C","C5:2 C5:2 G4:2"],
       ["F","A4:2 A4 C5:1.5 B4:.5 A4"], ["C","G4:1.5 A4:.5 G4 E4:3"],
@@ -18,7 +18,7 @@ const Music = (() => {
       ["G","D5:2 D5 F5:1.5 D5:.5 B4"], ["C","C5:3 E5:3"],
       ["G","C5 G4 E4 G4:1.5 F4:.5 D4"], ["C","C4:5 -"]
     ]},
-    {id:"deck", title:"Deck the Halls", bpm:116, meter:8, passes:2, bars:[
+    {id:"deck", bpm:116, meter:8, passes:2, bars:[
       ["C","G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4"], ["G","D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2"],
       ["C","G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4"], ["G","D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2"],
       ["G","D4:1.5 E4:.5 F4 D4 E4:1.5 F4:.5 G4 D4"],
@@ -26,7 +26,7 @@ const Music = (() => {
       ["C","G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5"], ["G","A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4 D4 C4:2"],
       ["C","G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4"], ["G","D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2"]
     ]},
-    {id:"wish", title:"We Wish You a Merry Christmas", bpm:108, meter:6, passes:3, bars:[
+    {id:"wish", bpm:108, meter:6, passes:3, bars:[
       ["C","-:4 G4:2"], ["C","C5 C5 D5 C5 B4 A4"], ["F","A4:2 A4:2 D5:2"],
       ["Dm","D5 E5 D5 C5 B4 G4"], ["G","G4:2 G4:2 E5:2"],
       ["Em","E5 F5 E5 D5 C5 A4"], ["Am","G4:2 G4 G4 A4 D5"],
@@ -34,7 +34,7 @@ const Music = (() => {
       ["Am","A4:2 G4:2 D5:2"], ["F","E5:2 D5:2 C5:2"], ["G","G5:2 G4 G4 A4 D5"],
       ["C","B4:3 C5:2 -"]
     ]},
-    {id:"tree", title:"O Christmas Tree (O Tannenbaum)", bpm:92, meter:6, passes:2, bars:[
+    {id:"tree", bpm:92, meter:6, passes:2, bars:[
       ["G","-:4 G4:2"], ["C","C5:1.5 C5:.5 C5:2 D5:2"], ["C","E5:1.5 E5:.5 E5:2 E5:2"],
       ["G","D5 E5 F5:2 B4:2"], ["C","D5 C5 C5:2 G4:2"],
       ["C","C5:1.5 C5:.5 C5:2 D5:2"], ["C","E5:1.5 E5:.5 E5:2 E5:2"],
@@ -44,14 +44,14 @@ const Music = (() => {
       ["C","C5:1.5 C5:.5 C5:2 D5:2"], ["F","E5:1.5 E5:.5 E5:2 E5:2"],
       ["G","D5 E5 F5:2 B4:2"], ["C","D5 C5 C5:3 -"]
     ]},
-    {id:"joy-world", title:"Joy to the World", bpm:106, meter:8, passes:2, bars:[
+    {id:"joy-world", bpm:106, meter:8, passes:2, bars:[
       ["C","C5:3 B4 A4:2 G4:2"], ["F","F4:3 E4 D4:2 C4:2"], ["C","G4:3 A4 A4:2 B4:2"],
       ["G","B4:2 C5:4 -:2"], ["C","C5 C5 B4 A4 G4:2 G4:2"], ["F","F4 E4 C5 C5 B4 A4 G4:2"],
       ["C","G4:2 G4 G4 G4 G4 A4 B4"], ["G","C5:2 B4 A4 G4 G4 F4 E4"],
       ["F","E4 E4 E4 E4 F4 G4 F4:1.5 E4:.5"], ["G","D4 D4 D4 D4 E4 F4 E4:1.5 D4:.5"],
       ["C","C4:2 C5:4 -:2"]
     ]},
-    {id:"gentlemen", title:"God Rest Ye Merry Gentlemen", bpm:104, meter:8, passes:2, bars:[
+    {id:"gentlemen", bpm:104, meter:8, passes:2, bars:[
       ["Am","-:6 A4:2"], ["Am","A4:2 E5:2 E5:2 D5:2"],
       ["Am","C5:2 B4:2 A4:2 G4:2"], ["E","A4:2 B4:2 C5:2 D5:2"], ["Am","E5:6 A4:2"],
       ["Am","A4:2 E5:2 E5:2 D5:2"], ["Am","C5:2 B4:2 A4:2 G4:2"],
@@ -61,7 +61,7 @@ const Music = (() => {
     ]}
   ];
   const office = [
-    {id:"ode", title:"Ode to Joy · Beethoven", bpm:104, meter:8, passes:2, bars:[
+    {id:"ode", bpm:104, meter:8, passes:2, bars:[
       ["C","E4:2 E4:2 F4:2 G4:2"], ["C","G4:2 F4:2 E4:2 D4:2"],
       ["C","C4:2 C4:2 D4:2 E4:2"], ["G","E4:3 D4 D4:4"],
       ["C","E4:2 E4:2 F4:2 G4:2"], ["C","G4:2 F4:2 E4:2 D4:2"],
@@ -71,7 +71,7 @@ const Music = (() => {
       ["C","E4:2 E4:2 F4:2 G4:2"], ["C","G4:2 F4:2 E4:2 D4:2"],
       ["C","C4:2 C4:2 D4:2 E4:2"], ["C","D4:3 C4 C4:4"]
     ]},
-    {id:"elise", title:"Für Elise · Beethoven", bpm:69, meter:3, passes:2, soft:true, bars:[
+    {id:"elise", bpm:69, meter:3, passes:2, soft:true, bars:[
       ["Am","-:2 E5:.5 D#5:.5"], ["Am","E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5"],
       ["Am","A4 -:2"], ["Am","C4:.5 E4:.5 A4:.5 B4 -:.5"],
       ["E","E4:.5 G#4:.5 B4:.5 C5 -:.5"], ["Am","E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5"],
@@ -82,7 +82,7 @@ const Music = (() => {
       ["Am","E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5"], ["E","B4:.5 D5:.5 C5:.5 A4 -:.5"],
       ["Am","C4:.5 E4:.5 A4:.5 B4 -:.5"], ["E","E4:.5 C5:.5 B4:.5 A4 -:.5"]
     ]},
-    {id:"canon", title:"Canon in D · Pachelbel", bpm:86, meter:4, passes:2, soft:true, bars:[
+    {id:"canon", bpm:86, meter:4, passes:2, soft:true, bars:[
       ["D","F#5:4"], ["A","E5:4"], ["Bm","D5:4"], ["F#m","C#5:4"],
       ["G","B4:4"], ["D","A4:4"], ["G","B4:4"], ["A","C#5:4"],
       ["D","D5:2 C#5 B4"], ["A","A4:2 G4 F#4"], ["Bm","G4:2 F#4 E4"], ["F#m","D4:2 E4 F#4"],
@@ -90,7 +90,7 @@ const Music = (() => {
       ["D","D4 F#4 A4 D5"], ["A","C#5 A4 E4 A4"], ["Bm","F#4 B4 D5 F#5"], ["F#m","E5 C#5 A4 F#4"],
       ["G","G4 B4 D5 G5"], ["D","F#5 D5 A4 F#4"], ["G","G4 B4 D5 B4"], ["A","C#5 E5 A4:2"]
     ]},
-    {id:"mountain", title:"In the Hall of the Mountain King · Grieg", bpm:108, meter:8, passes:2, bars:[
+    {id:"mountain", bpm:108, meter:8, passes:2, bars:[
       ["Bm","B3 C#4 D4 E4 F#4 D4 F#4:2"], ["F#","F4 C#4 F4:2 E4 C4 E4:2"],
       ["Bm","B3 C#4 D4 E4 F#4 D4 F#4 B4"], ["F#","A4 F#4 D4 F#4 A4:4"],
       ["Bm","B3 C#4 D4 E4 F#4 D4 F#4:2"], ["F#","F4 C#4 F4:2 E4 C4 E4:2"],
@@ -98,7 +98,7 @@ const Music = (() => {
       ["F#","F#4 G#4 A4 B4 C#5 A4 C#5:2"], ["C#","C5 G#4 C5:2 B4 G4 B4:2"],
       ["F#","F#4 G#4 A4 B4 C#5 A4 C#5 F#5"], ["Bm","E5 C#5 A4 C#5 B4:3 -"]
     ]},
-    {id:"entertainer", title:"The Entertainer · Joplin", bpm:94, meter:8, passes:2, bars:[
+    {id:"entertainer", bpm:94, meter:8, passes:2, bars:[
       ["G7","-:5 D4 D#4 E4"], ["C","C5:2 E4 C5:2 E4 C5:2"],
       ["C","C5:2 B4 A4 B4 C5:2 E4"], ["G7","G4:2 E4 G4:2 - D4 D#4"],
       ["C","E4 C5:2 E4 C5:2 E4 C5"], ["F","- C5:2 Bb4 A4 G4 A4 C5"],
@@ -107,7 +107,7 @@ const Music = (() => {
       ["C","G4:2 E4 G4:2 - E4 F4"], ["F","F#4 G4 C5:2 A4 C5:2 -"],
       ["G7","B4 G4 D5:2 B4 D5:2 -"], ["C","C5:2 G4 E4 C4:3 -"]
     ]},
-    {id:"lofi", title:"Ofis Lo-fi", bpm:78, meter:8, passes:2, soft:true, bars:[
+    {id:"lofi", bpm:78, meter:8, passes:2, soft:true, bars:[
       ["F","- E5:2 C5 A4:2 C5:2"], ["Am","B4:3 E4 G4:2 A4:2"],
       ["Dm","- F5:2 E5 C5:2 A4:2"], ["G","B4:3 A4 G4:3 -"],
       ["Em","B4 E5:2 G5 B5:2 G5:2"], ["Am","A5:3 E5 C5:2 B4:2"],
@@ -482,11 +482,9 @@ const Music = (() => {
     effect.type = "button";
     effect.id = "music-vinyl";
     effect.style.cssText = "font-size:11px;padding:3px 5px;border:1px solid #b9adbf;cursor:pointer";
-    effect.setAttribute("aria-label", "Plak efekti");
     const intensity = document.createElement("input");
     intensity.type = "range";
     intensity.id = "music-intensity";
-    intensity.setAttribute("aria-label", "Plak efekti yoğunluğu");
     intensity.value = Number.isInteger(saved?.intensity) ? saved.intensity : 32;
     const percent = document.createElement("output");
     percent.htmlFor.add(intensity.id);
@@ -496,7 +494,7 @@ const Music = (() => {
     levels.append(volumeRow, row);
     function updateEffect() {
       effect.setAttribute("aria-pressed", String(vinylOn));
-      effect.textContent = vinylOn ? "Plak açık" : "Plak kapalı";
+      effect.textContent = I18n.text(vinylOn ? "vinylOn" : "vinylOff");
       effect.style.backgroundColor = vinylOn ? "#dcece1" : "#f5eef4";
       intensity.disabled = !vinylOn;
       percent.value = vinylOn ? intensity.value + "%" : "—";
@@ -510,15 +508,14 @@ const Music = (() => {
     intensity.addEventListener("input", () => { updateEffect(); save(); });
 
     const groups = [
-      {id:"office", title:"Klasikler ve Lo-fi", tracks:office},
-      {id:"christmas", title:"Yılbaşı", tracks:christmas}
+      {id:"office", title:"classics", tracks:office},
+      {id:"christmas", title:"holiday", tracks:christmas}
     ];
     const playlist = document.createElement("select");
     playlist.id = "music-playlist";
-    playlist.setAttribute("aria-label", "Çalma listesi");
     playlist.style.cssText = "min-width:0;max-width:60%;padding:3px 4px;border:1px solid #c7b8ce;background:#f8f2f4;color:#53435e;font:700 12px Consolas,monospace;cursor:pointer";
-    playlist.add(new Option("Tüm şarkılar", "all"));
-    for (const group of groups) playlist.add(new Option(group.title, group.id));
+    playlist.add(new Option("", "all"));
+    for (const group of groups) playlist.add(new Option("", group.id));
     element("music-close").before(playlist);
     playlist.value = groups.some(g => g.id === saved?.playlist) ? saved.playlist : "all";
     const sortedGroups = () => playlist.value !== "all" ? groups.filter(g => g.id === playlist.value)
@@ -544,16 +541,24 @@ const Music = (() => {
     }
     const shuffled = () => shuffle.getAttribute("aria-pressed") === "true";
 
+    function translateControls() {
+      effect.setAttribute("aria-label", I18n.text("vinyl"));
+      intensity.setAttribute("aria-label", I18n.text("vinylIntensity"));
+      playlist.setAttribute("aria-label", I18n.text("playlist"));
+      playlist.options[0].text = I18n.text("allTracks");
+      groups.forEach((group, i) => { playlist.options[i+1].text = I18n.text(group.title); });
+    }
+
     function populate() {
       buttons.clear();
       list.replaceChildren();
       for (const group of sortedGroups()) {
         const heading = document.createElement("h3"), rows = document.createElement("ul");
-        heading.textContent = group.title;
+        heading.textContent = I18n.text(group.title);
         for (const track of group.tracks) {
           const row = document.createElement("li"), button = document.createElement("button");
           button.type = "button";
-          button.textContent = track.title;
+          button.textContent = I18n.text("track."+track.id);
           button.addEventListener("click", () => select(track.id));
           buttons.set(track.id, button);
           row.append(button);
@@ -566,16 +571,16 @@ const Music = (() => {
 
     function render() {
       const audible = wantsPlay && player?.playing && !document.hidden;
-      const label = wantsPlay ? "Duraklat" : "Çal";
-      const message = error ? "Ses başlatılamadı" : audible ? "Çalıyor" :
-        wantsPlay ? (document.hidden ? "Sekme gizli" : "Hazırlanıyor") :
-        wasPlaying ? "Devam etmeye hazır" : "Çalmaya hazır";
+      const label = I18n.text(wantsPlay ? "pause" : "play");
+      const message = I18n.text(error ? "audioError" : audible ? "playing" :
+        wantsPlay ? (document.hidden ? "tabHidden" : "preparing") :
+        wasPlaying ? "readyResume" : "readyPlay");
       panel.classList.toggle("music-active", wantsPlay);
       deck.classList.toggle("record-playing", Boolean(audible));
       toggle.classList.toggle("music-on", Boolean(audible));
       play.setAttribute("aria-label", label);
       play.title = label;
-      title.textContent = tracks.get(selected).title;
+      title.textContent = I18n.text("track."+selected);
       if (status.textContent !== message) status.textContent = message;
       previous.disabled = !neighbor(selected, -1);
       next.disabled = !neighbor(selected, 1);
@@ -699,6 +704,15 @@ const Music = (() => {
       player?.refreshOrder();
       populate();
       render();
+    });
+    translateControls();
+    I18n.onChange(() => {
+      const scroll = list.scrollTop;
+      translateControls();
+      updateEffect();
+      populate();
+      render();
+      list.scrollTop = scroll;
     });
     updateEffect();
     populate();

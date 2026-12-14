@@ -16,9 +16,9 @@
     sis:'<path d="M4 4h11M1 8h9m3 0h5M3 12h4m3 0h9M5 16h10"/>',
     firtina:cloud+'<path d="m10 9-3 5h3l-1 5 6-7h-4l2-3Z" fill="#ffd377" stroke-width="1.2"/>'
   };
-  const labels = new Map([...select.options].map(option => [option.value, option.text]));
+  const kinds = new Set([...select.options].map(option => option.value));
   // Mock and QA runs never send city searches or overwrite the live preferences.
-  const preview = query.get("mock") === "1" || query.has("weathercode") || labels.has(query.get("weather"));
+  const preview = query.get("mock") === "1" || query.has("weathercode") || kinds.has(query.get("weather"));
   const prefix = preview ? "pixel-ofis.mock." : "pixel-ofis.";
   const interval = 30 * 60 * 1000;
   const live = () => select.value === "gercek";
@@ -32,9 +32,11 @@
   const validCity = place => typeof place?.name === "string" && place.name.trim() &&
     (preview || (Number.isFinite(place.latitude) && Number.isFinite(place.longitude)));
   const savedCity = read("city");
-  let city = validCity(savedCity) ? savedCity : {name:"İstanbul"};
+  let city = validCity(savedCity) ? savedCity : null;
+  let defaultCity, captionNote;
+  const cityName = () => city?.name || defaultCity || I18n.text("istanbul");
   let report = read("weather-report");
-  if (preview || !labels.has(report?.kind) || report.kind === "gercek") report = null;
+  if (preview || !city || !kinds.has(report?.kind) || report.kind === "gercek") report = null;
 
   function condition(code) {
     if (code === 2 || code === 3) return "bulutlu";
@@ -57,13 +59,21 @@
   }
   Ambient.motion.addEventListener("change", lightning);
 
+  function captionLabel() {
+    const kind = document.body.dataset.weather;
+    const name = report?.name || cityName();
+    const displayName = ["Istanbul", "İstanbul"].includes(name) ? I18n.text("istanbul") : name;
+    const parts = [displayName, I18n.text("weather."+kind), report?.time, I18n.text(captionNote)];
+    caption.textContent = parts.filter(Boolean).join(" · ");
+  }
+
   function show(note = "") {
     const kind = live() ? report?.kind || "acik" : select.value;
     const body = document.body;
     body.dataset.weather = kind;
     body.classList.toggle("holiday-snow", select.value === "acik");
-    const parts = [report?.name || city.name, labels.get(kind), report?.time, note];
-    caption.textContent = parts.filter(Boolean).join(" · ");
+    captionNote = note;
+    captionLabel();
     document.getElementById("weather-icon").innerHTML = icons[kind];
     lightning();
   }
@@ -80,7 +90,7 @@
   async function lookup(name, signal) {
     if (preview) return [{name, label:name}];
     const data = await request("https://geocoding-api.open-meteo.com/v1/search?name=" +
-      encodeURIComponent(name) + "&count=5&language=tr&format=json", signal);
+      encodeURIComponent(name) + "&count=5&language=" + I18n.language + "&format=json", signal);
     return (data.results || []).filter(validCity).map(({name,latitude,longitude,admin1,country}) => ({
       name, latitude, longitude, label:[...new Set([name,admin1,country].filter(Boolean))].join(", ")
     }));
@@ -100,17 +110,19 @@
     const {signal} = forecast;
     due = Date.now() + interval;
     scheduleRefresh();
-    show("yükleniyor…");
+    show("weatherLoading");
     try {
+      await I18n.ready;
+      if (signal.aborted) return;
       if (!preview && !validCity(city)) {
-        const [resolved] = await lookup(city.name, signal);
+        const [resolved] = await lookup(cityName(), signal);
         if (signal.aborted) return;
         if (!resolved) throw new Error("City unavailable");
         city = resolved;
         save("city", city);
         if (document.activeElement !== input) input.value = city.name;
       }
-      const {latitude, longitude} = city;
+      const {latitude, longitude} = city || {};
       const {current} = preview
         ? {current:{weather_code:Number(query.get("weathercode")), time:"2026-12-12T20:15"}}
         : await request("https://api.open-meteo.com/v1/forecast?latitude="+latitude+
@@ -118,11 +130,11 @@
       if (signal.aborted) return;
       if (!Number.isInteger(current.weather_code)) throw new Error("Missing weather code");
       // Open-Meteo already returns the observation in the city's local time.
-      report = {name:city.name, kind:condition(current.weather_code), time:current.time?.slice(11,16)};
+      report = {name:cityName(), kind:condition(current.weather_code), time:current.time?.slice(11,16)};
       if (!preview) save("weather-report", report);
-      show(preview && !query.has("weathercode") ? "örnek" : "");
+      show(preview && !query.has("weathercode") ? "weatherSample" : "");
     } catch {
-      if (!signal.aborted) show("çevrimdışı");
+      if (!signal.aborted) show("weatherOffline");
     }
   }
 
@@ -149,13 +161,13 @@
       if (signal.aborted) return;
       if (submit) {
         if (matches.length) choose(matches[0]);
-        else show("şehir bulunamadı");
+        else show("cityMissing");
         return;
       }
       suggestions = matches;
       cities.replaceChildren(...matches.map(place => new Option(place.label, place.label)));
     } catch {
-      if (!signal.aborted) show("çevrimdışı");
+      if (!signal.aborted) show("weatherOffline");
     }
   }
   input.addEventListener("focus", () => input.select());
@@ -173,7 +185,7 @@
     const selected = suggestions.find(place => place.label === name || place.name === name);
     if (selected) return choose(selected);
     cancelSearch();
-    if (name === city.name) refresh();
+    if (name === cityName()) refresh();
     else find(name, true);
   });
   document.addEventListener("visibilitychange", () => {
@@ -186,15 +198,24 @@
     forecast?.abort();
     cancelSearch();
     form.hidden = !live();
-    input.value = city.name;
+    input.value = cityName();
     if (live()) refresh();
     else show();
   }
   select.value = [query.get("weather"), query.has("weathercode") && "gercek", read("weather"), "acik"]
-    .find(value => labels.has(value));
+    .find(value => kinds.has(value));
   select.addEventListener("change", () => {
     save("weather", select.value);
     apply();
+  });
+  function showDefaultCity() {
+    if (!city && document.activeElement !== input) input.value = cityName();
+    captionLabel();
+  }
+  I18n.onChange(showDefaultCity);
+  I18n.ready.then(config => {
+    defaultCity = preview ? undefined : config.weather_city;
+    showDefaultCity();
   });
   apply();
 })();

@@ -1191,6 +1191,9 @@ function reflections(x,y,col){
 const sound=(()=>{
  const toggle=document.getElementById('sound-on'),slider=document.getElementById('ambience');
  let ctx,bus,noise,enabled=false,voices=[],nextBird=4,nextHorn=10,last=-1;
+ function label(){toggle.textContent=I18n.text(enabled?'ambienceOn':'ambience')}
+ label();
+ I18n.onChange(label);
  function init(){
   ctx=new AudioContext();bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);
   noise=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate);
@@ -1211,7 +1214,7 @@ const sound=(()=>{
  }
  toggle.onclick=()=>{
   if(!ctx)init();
-  enabled=!enabled;toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'Ses açık':'Ortam sesi';sync()
+  enabled=!enabled;toggle.setAttribute('aria-pressed',String(enabled));label();sync()
  };
  slider.oninput=()=>{if(!enabled)toggle.click();else sync()};
  document.addEventListener('visibilitychange',sync);

@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f9f8fc">
   <title>Pixel Ofis</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="i18n.js"></script>
   <script defer src="scene.js"></script>
   <script defer src="sprites.js"></script>
   <script defer src="ambient.js"></script>
@@ -18,89 +19,90 @@
 <body>
   <header class="mast"><div class="bar wrap">
     <div class="brand"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#423756"/><g stroke="#332e42" stroke-linejoin="round" stroke-width="1.3"><path d="m6 21 13-7 15 7-13 7z" fill="#ede2bc"/><path d="m6 21 15 7v5L6 26z" fill="#b2c9ae"/><path d="m21 28 13-7v5l-13 7z" fill="#75aaa0"/><path d="m10 10 11 5v10l-11-5z" fill="#98d2bd"/><path d="m10 10 3-2 11 5-3 2z" fill="#e6f6d9"/><path d="m21 15 3-2v10l-3 2z" fill="#779d95"/></g></svg><span>Pixel Ofis</span></div>
-    <span class="brand-sub">Ajan çalışma alanı</span>
-    <div id="connection" class="connection" role="status">Bağlanıyor</div>
+    <span class="brand-sub" data-i18n="workspace">Agent workspace</span>
+    <div id="connection" class="connection" role="status">Connecting</div>
+    <button id="language-toggle" type="button" aria-label="Switch to Turkish">TR/EN</button>
   </div></header>
   <main class="wrap">
-    <div class="office-heading"><h1>Ofis görünümü</h1><p class="activity"><i></i><span id="activity">0 ajan çalışıyor</span></p></div>
-    <section class="stage" id="stage" aria-label="İzometrik ofis katı">
-      <div class="stage-label"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 7 8-4 8 4-8 4zM2 10l8 4 8-4M2 13l8 4 8-4"/></svg> KAT 01</div>
+    <div class="office-heading"><h1 data-i18n="officeView">Office view</h1><p class="activity"><i></i><span id="activity">Office on break</span></p></div>
+    <section class="stage" id="stage" data-i18n-aria-label="stage">
+      <div class="stage-label"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 7 8-4 8 4-8 4zM2 10l8 4 8-4M2 13l8 4 8-4"/></svg><span data-i18n="floor">FLOOR 01</span></div>
       <div class="map-tools">
         <label class="environment">
           <svg viewBox="0 0 20 20" id="mode-icon" aria-hidden="true"></svg>
-          <select id="environment" aria-label="Ortam">
-            <option value="gunduz">Gündüz</option>
-            <option value="gece">Gece</option>
-            <option value="otomatik" selected>Otomatik</option>
-            <option value="yilbasi">Yılbaşı</option>
+          <select id="environment" data-i18n-aria-label="environment">
+            <option value="gunduz" data-i18n="day">Day</option>
+            <option value="gece" data-i18n="night">Night</option>
+            <option value="otomatik" selected data-i18n="auto">Auto</option>
+            <option value="yilbasi" data-i18n="holiday">Holidays</option>
           </select>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
         </label>
-        <label class="environment" title="Hava">
+        <label class="environment" data-i18n-title="weather">
           <svg viewBox="0 0 20 20" id="weather-icon" aria-hidden="true"></svg>
-          <select id="weather" aria-label="Hava">
-            <option value="acik">Açık</option>
-            <option value="bulutlu">Bulutlu</option>
-            <option value="yagmur">Yağmurlu</option>
-            <option value="kar">Karlı</option>
-            <option value="sis">Sisli</option>
-            <option value="firtina">Fırtınalı</option>
-            <option value="gercek">Gerçek hava</option>
+          <select id="weather" data-i18n-aria-label="weather">
+            <option value="acik" data-i18n="weather.acik">Clear</option>
+            <option value="bulutlu" data-i18n="weather.bulutlu">Cloudy</option>
+            <option value="yagmur" data-i18n="weather.yagmur">Rainy</option>
+            <option value="kar" data-i18n="weather.kar">Snowy</option>
+            <option value="sis" data-i18n="weather.sis">Foggy</option>
+            <option value="firtina" data-i18n="weather.firtina">Stormy</option>
+            <option value="gercek" data-i18n="weather.gercek">Live weather</option>
           </select>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
         </label>
-        <div class="soundbar"><button id="sound-on" type="button" aria-pressed="false" title="Ortam seslerini aç veya kapat">Ortam sesi</button><input type="range" id="ambience" aria-label="Ortam sesi seviyesi" value="32" min="0" max="100"></div>
-        <button id="toggle-talk" type="button" aria-label="Görev balonlarını göster" aria-pressed="true" title="Görev balonlarını göster veya gizle"><svg viewBox="0 0 20 20"><path d="M3 4.5h14v9H9l-4 3v-3H3z"/><path d="M6.5 8.8h.2m3.1 0h.2m3.1 0h.2"/></svg></button><button id="expand" type="button" aria-label="Tam ekran" title="Tam ekran"><svg viewBox="0 0 20 20"><path d="M3.5 8V3.5H8m4 0h4.5V8m0 4v4.5H12m-4 0H3.5V12"/></svg></button>
-        <button id="music-toggle" type="button" aria-label="Pikap" title="Pikap" aria-controls="music-panel" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="1.5"/><path d="M5 10a5 5 0 0 1 5-5m5 5a5 5 0 0 1-5 5"/></svg></button>
+        <div class="soundbar"><button id="sound-on" type="button" aria-pressed="false" data-i18n-title="toggleAmbience">Ambient sound</button><input type="range" id="ambience" data-i18n-aria-label="ambienceVolume" value="32" min="0" max="100"></div>
+        <button id="toggle-talk" type="button" data-i18n-aria-label="showBubbles" aria-pressed="true" data-i18n-title="toggleBubbles"><svg viewBox="0 0 20 20"><path d="M3 4.5h14v9H9l-4 3v-3H3z"/><path d="M6.5 8.8h.2m3.1 0h.2m3.1 0h.2"/></svg></button><button id="expand" type="button"><svg viewBox="0 0 20 20"><path d="M3.5 8V3.5H8m4 0h4.5V8m0 4v4.5H12m-4 0H3.5V12"/></svg></button>
+        <button id="music-toggle" type="button" data-i18n-aria-label="turntable" data-i18n-title="turntable" aria-controls="music-panel" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="1.5"/><path d="M5 10a5 5 0 0 1 5-5m5 5a5 5 0 0 1-5 5"/></svg></button>
         <form id="city-search" hidden>
-          <input id="weather-city" aria-label="Şehir" list="cities" placeholder="Şehir ara" maxlength="100" autocomplete="off" spellcheck="false" required>
+          <input id="weather-city" data-i18n-aria-label="city" list="cities" data-i18n-placeholder="searchCity" maxlength="100" autocomplete="off" spellcheck="false" required>
           <datalist id="cities"></datalist>
-          <button type="submit" aria-label="Şehir ara" title="Şehir ara"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg></button>
+          <button type="submit" data-i18n-aria-label="searchCity" data-i18n-title="searchCity"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg></button>
           <span id="weather-status" role="status"></span>
         </form>
       </div>
       <div class="floor-view">
-      <div class="map" id="map"><svg id="office" viewBox="0 0 794 520" role="img" aria-label="Camlı lider odası, çalışma masaları, kütüphane ve kahve köşesi bulunan ofis"></svg><div id="labels"></div></div>
-      <div class="legend" aria-label="Durum renkleri"><span class="working">Çalışıyor</span><span class="done">Bitti</span><span class="error">Hata</span><span class="stopped">Durdu</span></div>
+      <div class="map" id="map"><svg id="office" viewBox="0 0 794 520" role="img" data-i18n-aria-label="officeArt"></svg><div id="labels"></div></div>
+      <div class="legend" data-i18n-aria-label="legend"><span class="working" data-i18n="status.working">Working</span><span class="done" data-i18n="status.done">Done</span><span class="error" data-i18n="status.error">Error</span><span class="stopped" data-i18n="stoppedShort">Stopped</span></div>
       </div>
       <section id="music-panel" class="music-panel" aria-labelledby="music-heading" hidden>
-        <header class="music-header"><h2 id="music-heading">Pikap</h2><button id="music-close" type="button" aria-label="Pikabı kapat">×</button></header>
+        <header class="music-header"><h2 id="music-heading" data-i18n="turntable">Turntable</h2><button id="music-close" type="button" data-i18n-aria-label="closeTurntable">×</button></header>
         <div class="music-current">
           <div class="music-disc" aria-hidden="true"></div>
           <div><strong id="music-title"></strong><div id="music-status" role="status"></div></div>
         </div>
         <div class="music-controls">
-          <button id="music-shuffle" type="button" aria-label="Karıştır" title="Karıştır" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3l8 8h3m-3-3 3 3-3 3M1 12h3l2-2m4-4 2-2h3m-3-3 3 3-3 3"/></svg></button>
-          <button id="music-prev" type="button" aria-label="Önceki parça" title="Önceki parça"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v10m8-9-6 4 6 4z"/></svg></button>
-          <button id="music-play" type="button" aria-label="Çal" title="Çal"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="music-icon-play" d="M5 3v10l8-5z"/><path class="music-icon-pause" d="M6 3v10m5-10v10" stroke-width="3"/></svg></button>
-          <button id="music-next" type="button" aria-label="Sonraki parça" title="Sonraki parça"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3v10M4 4l6 4-6 4z"/></svg></button>
-          <button id="music-repeat" type="button" aria-label="Listeyi tekrarla" title="Listeyi tekrarla" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V4h12m-3-3 3 3-3 3m3 3v2H2m3-3-3 3 3 3"/></svg></button>
+          <button id="music-shuffle" type="button" data-i18n-aria-label="shuffle" data-i18n-title="shuffle" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3l8 8h3m-3-3 3 3-3 3M1 12h3l2-2m4-4 2-2h3m-3-3 3 3-3 3"/></svg></button>
+          <button id="music-prev" type="button" data-i18n-aria-label="previousTrack" data-i18n-title="previousTrack"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v10m8-9-6 4 6 4z"/></svg></button>
+          <button id="music-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="music-icon-play" d="M5 3v10l8-5z"/><path class="music-icon-pause" d="M6 3v10m5-10v10" stroke-width="3"/></svg></button>
+          <button id="music-next" type="button" data-i18n-aria-label="nextTrack" data-i18n-title="nextTrack"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3v10M4 4l6 4-6 4z"/></svg></button>
+          <button id="music-repeat" type="button" data-i18n-aria-label="repeatPlaylist" data-i18n-title="repeatPlaylist" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V4h12m-3-3 3 3-3 3m3 3v2H2m3-3-3 3 3 3"/></svg></button>
         </div>
-        <div class="music-volume"><label for="music-volume">Ses</label><input id="music-volume" type="range" min="0" max="100" value="38"><output id="music-level" for="music-volume">38%</output></div>
-        <div id="music-tracks" class="music-tracks" role="group" aria-label="Parça listesi"></div>
+        <div class="music-volume"><label for="music-volume" data-i18n="volume">Volume</label><input id="music-volume" type="range" min="0" max="100" value="38"><output id="music-level" for="music-volume">38%</output></div>
+        <div id="music-tracks" class="music-tracks" role="group" data-i18n-aria-label="trackList"></div>
       </section>
       <div id="wardrobe" hidden>
-        <div id="items" aria-label="Yılbaşı kıyafetleri"></div>
-        <p>Kıyafeti karaktere sürükle. Çıkarmak için geri sürükle. Hepsini çıkarmak için karaktere çift tıkla.</p>
+        <div id="items" data-i18n-aria-label="outfits"></div>
+        <p data-i18n="outfitHelp">Drag an outfit onto a character. Drag it back to remove it. Double-click a character to remove all outfits.</p>
       </div>
       <img id="drag-item" alt="" hidden>
     </section>
-    <section id="overflow" hidden aria-label="Ek çalışma alanı"><h2>Ek çalışma alanı</h2><div id="extra-seats"></div></section>
+    <section id="overflow" hidden data-i18n-aria-label="overflow"><h2 data-i18n="overflow">Extra workspace</h2><div id="extra-seats"></div></section>
     <div class="panels">
       <section class="panel" aria-labelledby="runs-title">
-        <div class="panel-title"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 8v9"/></svg><h2 id="runs-title">Görevler</h2><span id="run-count" class="count">0</span></div>
-        <div class="table-scroll"><table><thead><tr><th>Ajan / Model</th><th>Görev</th><th>Süre</th><th>Durum</th></tr></thead><tbody id="runs"></tbody></table></div>
-        <p id="empty-runs" class="empty">Henüz açık görev yok.</p>
+        <div class="panel-title"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 8v9"/></svg><h2 id="runs-title" data-i18n="tasks">Tasks</h2><span id="run-count" class="count">0</span></div>
+        <div class="table-scroll"><table><thead><tr><th data-i18n="agentModel">Agent / Model</th><th data-i18n="task">Task</th><th data-i18n="duration">Duration</th><th data-i18n="status">Status</th></tr></thead><tbody id="runs"></tbody></table></div>
+        <p id="empty-runs" class="empty" data-i18n="noTasks">No open tasks yet.</p>
       </section>
       <section class="panel" aria-labelledby="recent-title">
-        <div class="panel-title"><svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1.8 5.4M3 4.5v5h5M10 6v4l3 2"/></svg><h2 id="recent-title">Son olaylar</h2></div>
-        <ol id="recent" class="events"></ol><p id="empty-recent" class="empty">Henüz olay yok.</p>
+        <div class="panel-title"><svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1.8 5.4M3 4.5v5h5M10 6v4l3 2"/></svg><h2 id="recent-title" data-i18n="recent">Recent events</h2></div>
+        <ol id="recent" class="events"></ol><p id="empty-recent" class="empty" data-i18n="noEvents">No events yet.</p>
       </section>
     </div>
   </main>
   <dialog id="output-lightbox" aria-labelledby="lightbox-caption">
     <figure>
-      <button id="lightbox-close" type="button" aria-label="Görseli kapat">×</button>
+      <button id="lightbox-close" type="button" data-i18n-aria-label="closeImage">×</button>
       <img id="lightbox-image" alt="">
       <figcaption id="lightbox-caption"></figcaption>
     </figure>

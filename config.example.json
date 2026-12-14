@@ -1,0 +1,5 @@
+{
+  "port": 8765,
+  "weather_city": "Istanbul",
+  "language": "auto"
+}

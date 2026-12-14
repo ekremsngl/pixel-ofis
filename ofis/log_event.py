@@ -2,12 +2,17 @@ import argparse
 import hashlib
 import os
 import json
-import msvcrt
 from datetime import datetime
 from pathlib import Path
 
+if not __package__:
+    import sys
 
-EVENTS_PATH = Path(__file__).resolve().parent.parent / "data" / "events.jsonl"
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ofis.locking import exclusive_lock
+from ofis.paths import EVENTS_PATH
+
 AGENTS = {"lead": "Lider", "codex": "Codex", "antigravity": "Gemini", "claude": "Claude"}
 ROLES = ("lead", "researcher", "implementer", "reviewer", "tester")
 STATUSES = ("start", "end", "error", "stopped")
@@ -47,18 +52,11 @@ def log_event(**fields):
         raise ValueError("Invalid event fields")
 
     EVENTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with EVENTS_PATH.open("ab", buffering=0) as log:
-        # Lock a byte beyond the log so other writers wait and readers can continue.
-        lock_offset = 1 << 40
-        log.seek(lock_offset)
-        msvcrt.locking(log.fileno(), msvcrt.LK_LOCK, 1)
-        try:
-            event = {"ts": local_now().isoformat(timespec="milliseconds"), **fields}
-            line = json.dumps(event, ensure_ascii=False) + "\n"
-            log.write(line.encode("utf-8"))
-        finally:
-            log.seek(lock_offset)
-            msvcrt.locking(log.fileno(), msvcrt.LK_UNLCK, 1)
+    # On Windows, lock a byte beyond the log so readers can continue.
+    with EVENTS_PATH.open("ab", buffering=0) as log, exclusive_lock(log, offset=1 << 40):
+        event = {"ts": local_now().isoformat(timespec="milliseconds"), **fields}
+        line = json.dumps(event, ensure_ascii=False) + "\n"
+        log.write(line.encode("utf-8"))
 
 
 def add_run_arguments(parser, *, require_name=False):
