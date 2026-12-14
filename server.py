@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import socketserver
 import re
 import shutil
 import stat
@@ -241,6 +242,12 @@ class OfficeServer(ThreadingHTTPServer):
     # On Windows SO_REUSEADDR lets a second server bind a busy port without error;
     # connections then go to whichever one Windows picks. Fail loudly instead.
     allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        # HTTPServer.server_bind calls socket.getfqdn(), a reverse DNS lookup that can
+        # take many seconds on macOS. We only serve 127.0.0.1, so skip it.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def main():
